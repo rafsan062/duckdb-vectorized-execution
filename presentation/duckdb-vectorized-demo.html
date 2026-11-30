@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DuckDB Vectorized Execution · Demo</title>
+<style>
+  :root {
+    --navy: #1b2733;
+    --teal: #1d6b72;
+    --gold: #d4a52a;
+    --slate: #5b6f8c;
+    --gray: #8593a3;
+    --panel: #f2f3f5;
+    --line: #d8dde3;
+    --muted: #5f6b78;
+    --sans: "IBM Plex Sans", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --ease: cubic-bezier(.2, .8, .2, 1);
+  }
+  * { box-sizing: border-box; }
+  html { font-size: clamp(12px, min(1.1vw, 1.9vh), 26px); }
+  html, body { height: 100%; }
+  body { margin: 0; background: #fff; color: var(--navy); font-family: var(--sans); line-height: 1.25; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+  .app { height: 100vh; max-width: 90rem; margin: 0 auto; padding: 1.1rem 2.5rem 1rem; display: flex; flex-direction: column; }
+
+  /* Top navigation: major sections */
+  .top { display: flex; align-items: flex-end; gap: 2rem; }
+  .kicker { font-family: var(--mono); letter-spacing: .12em; color: var(--teal); font-size: .85rem; text-transform: uppercase; white-space: nowrap; padding-bottom: .6rem; }
+  .tabs { flex: 1; display: flex; gap: .5rem; }
+  .tab {
+    flex: 1; background: none; border: 0; border-top: 5px solid var(--line); border-radius: 0 0 8px 8px; padding: .6rem .5rem .5rem;
+    text-align: left; font-weight: 600; font-size: 1.05rem; color: var(--muted); transition: color .3s, border-color .3s, background-color .3s;
+  }
+  .tab:hover { color: var(--navy); }
+  .tab b { font-family: var(--mono); margin-right: .45rem; }
+  .tab small { font-weight: 500; font-size: .75rem; color: #9aa5b1; margin-left: .4rem; }
+  .tab.current { border-color: var(--gold); color: var(--navy); font-weight: 700; background: var(--panel); }
+
+  /* Step headline */
+  .head { margin-top: 1.3rem; }
+  .step-no { font-family: var(--mono); font-size: .8rem; letter-spacing: .12em; color: var(--teal); text-transform: uppercase; }
+  h1 { margin: .2rem 0 0; font-size: 2.3rem; letter-spacing: -.01em; }
+  .rule { width: 14rem; height: 4px; background: var(--gold); border-radius: 2px; margin: .55rem 0 .5rem; }
+  .sub { margin: 0; font-size: 1.15rem; color: var(--muted); min-height: 1.5em; }
+  .swap { transition: opacity .25s; }
+  .swap.out { opacity: 0; }
+
+  /* Illustration stage: fixed 1280x600 design space, scaled to fit */
+  .stage-wrap { flex: 1; position: relative; min-height: 0; margin: 1.6rem 0 1.6rem; }
+  .stage { position: absolute; left: 50%; top: 50%; width: 1280px; height: 600px; transform-origin: center; }
+  .el {
+    position: absolute; left: 0; top: 0;
+    transition:
+      transform .85s var(--ease), width .85s var(--ease), height .85s var(--ease),
+      opacity .5s ease, background-color .5s ease, color .35s ease, border-color .5s ease, border-radius .5s ease, box-shadow .5s ease;
+  }
+
+  .file { border: 3px solid var(--navy); border-radius: 16px; background: #fbfcfd; }
+  .file::before {
+    content: ""; position: absolute; top: -3px; right: -3px; width: 46px; height: 46px;
+    background: linear-gradient(225deg, #fff 50%, var(--line) 50%); border-left: 3px solid var(--navy); border-bottom: 3px solid var(--navy);
+    border-bottom-left-radius: 10px;
+  }
+  .file-label { position: absolute; left: 22px; top: 16px; display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-weight: 700; font-size: 22px; white-space: nowrap; }
+  .file-label svg { width: 26px; height: 26px; }
+  .file-label small { font-family: var(--sans); font-weight: 500; font-size: 17px; color: var(--muted); }
+
+  .chip {
+    display: flex; align-items: center; gap: 18px; padding: 0 26px; border-radius: 12px;
+    background: var(--navy); color: #fff; overflow: hidden; white-space: nowrap;
+  }
+  .chip svg { flex: none; width: 46px; height: 46px; }
+  .chip .n { font-family: var(--mono); font-weight: 700; font-size: 28px; }
+  .chip .r { font-size: 19px; color: var(--gold); font-weight: 600; }
+
+  .title { display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+  .title .n { font-family: var(--mono); font-weight: 700; font-size: 26px; }
+  .pill { font-size: 17px; font-weight: 600; background: var(--panel); color: var(--muted); border-radius: 999px; padding: 4px 14px; }
+
+  .hdr, .cell {
+    display: flex; align-items: center; padding: 0 12px; overflow: hidden; white-space: nowrap;
+    font-family: var(--mono); font-size: 19px;
+  }
+  .hdr { background: var(--navy); color: #fff; font-weight: 700; font-size: 18px; border-radius: 0; z-index: 1; }
+  .hdr.tint { background: var(--c); border-radius: 8px; justify-content: center; }
+  .cell { background: #fff; border: 1px solid var(--line); color: var(--navy); }
+  .cell.alt { background: #f7f8fa; }
+  .cell.col-tint { border-color: var(--c); }
+  .cell.packed { background: var(--c); border-color: var(--c); color: transparent; border-radius: 4px; }
+
+  .rg { border: 3px solid var(--teal); border-radius: 14px; background: rgba(29, 107, 114, .05); }
+  .rg-label { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); white-space: nowrap; transition: top .85s var(--ease), transform .85s var(--ease); }
+  .rg-label .t { font-weight: 700; font-size: 22px; }
+  .rg-label .c { font-size: 18px; color: var(--teal); font-weight: 600; }
+  .rg.top-label .rg-label { top: 14px; transform: none; display: flex; gap: 12px; align-items: baseline; }
+  .rg-real {
+    position: absolute; right: 16px; top: 50%; transform: translateY(-50%); text-align: right; white-space: nowrap;
+    opacity: 0; transition: opacity .5s ease;
+  }
+  .rg-real .k { font-size: 15px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; }
+  .rg-real .v { font-family: var(--mono); font-size: 22px; font-weight: 700; color: #a77f12; }
+  .rg.show-real .rg-real { opacity: 1; transition-delay: .7s; }
+  .rg.focus { border-color: var(--navy); background: #fff; }
+
+  .seg { border: 2.5px dashed var(--c); border-radius: 10px; }
+  .seg .badge {
+    position: absolute; left: 50%; bottom: -40px; transform: translateX(-50%); white-space: nowrap;
+    font-size: 16px; font-weight: 700; color: var(--c); opacity: 0; transition: opacity .4s ease .5s;
+  }
+  .seg.done .badge { opacity: 1; }
+  .hdr.unused, .cell.unused, .seg.unused { opacity: .2 !important; }
+  .hdr.needed { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--gold); }
+  .seg.needed { border-style: solid; border-width: 3.5px; }
+  .seg-caption { display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+  /* DataChunks stage */
+  .zone { border-radius: 18px; }
+  .zone.disk { background: var(--panel); border: 2px solid var(--line); }
+  .zone.ram { background: rgba(29, 107, 114, .06); border: 2px solid rgba(29, 107, 114, .3); }
+  .region { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; white-space: nowrap; }
+  .region svg { flex: none; width: 30px; height: 30px; color: var(--teal); }
+  .region small { font-size: 16px; font-weight: 500; color: var(--muted); }
+  .scan {
+    display: flex; align-items: center; justify-content: center; border-radius: 12px;
+    background: var(--navy); color: #fff; font-weight: 700; font-size: 22px; white-space: nowrap;
+  }
+  .arrow { background: var(--navy); border-radius: 2px; }
+  .arrow::after {
+    content: ""; position: absolute; right: -11px; top: 50%; transform: translateY(-50%);
+    border-left: 13px solid var(--navy); border-top: 9px solid transparent; border-bottom: 9px solid transparent;
+  }
+  .window { border: 3px solid var(--gold); border-radius: 8px; background: rgba(212, 165, 42, .08); }
+  .wtag {
+    display: flex; align-items: center; justify-content: center; border-radius: 6px;
+    background: var(--gold); color: var(--navy); font-weight: 700; font-size: 16px; white-space: nowrap;
+  }
+  .vbox { border: 3px solid var(--c); border-radius: 14px; background: color-mix(in srgb, var(--c) 13%, #fff); }
+  .vbox .vt, .vbox .vh {
+    position: absolute; left: 41px; width: 140px; display: flex; align-items: center; justify-content: center; white-space: nowrap;
+    transition: opacity .4s ease, top .85s var(--ease), height .85s var(--ease);
+  }
+  .vbox .vt { top: 8px; height: 30px; font-size: 22px; font-weight: 700; }
+  .vbox .vh { top: 42px; height: 36px; border-radius: 8px; background: var(--c); color: #fff; font-family: var(--mono); font-weight: 700; font-size: 17px; }
+  .vbox.compact .vt { top: 4px; height: 26px; font-size: 19px; }
+  .vbox.compact .vh { top: 34px; height: 32px; }
+  .vbox.mini { border-width: 2px; border-radius: 8px; }
+  .vbox.mini .vt, .vbox.mini .vh { opacity: 0; }
+  .hdr.small { font-size: 15px; padding: 0 6px; }
+  .cell.vcell { justify-content: center; font-size: 23px; font-weight: 700; }
+  .cframe { border: 3px solid var(--navy); border-radius: 14px; background: #fff; }
+  .cframe .full, .cframe .short { position: absolute; display: flex; align-items: center; gap: 12px; white-space: nowrap; transition: opacity .4s ease; }
+  .cframe .full { left: 18px; top: 12px; }
+  .cframe .full .n { font-family: var(--mono); font-weight: 700; font-size: 24px; }
+  .cframe .short { left: 14px; top: 8px; font-weight: 700; font-size: 17px; opacity: 0; }
+  .cframe.card .full { opacity: 0; }
+  .cframe.card .short { opacity: 1; }
+  .idx { display: flex; align-items: center; justify-content: flex-end; padding-right: 9px; font-family: var(--mono); font-size: 21px; font-weight: 600; color: var(--muted); }
+  .idx.on { color: #a77f12; font-weight: 700; }
+  .band { border: 3.5px solid var(--gold); border-radius: 8px; box-shadow: 0 0 0 3px #fff; }
+  .dots { display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 700; color: var(--muted); }
+  .note { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; }
+  .note .big { font-size: 34px; font-weight: 700; white-space: nowrap; }
+  .note .big b { font-family: var(--mono); color: #a77f12; }
+  .note .s { font-size: 20px; font-weight: 600; color: var(--muted); }
+
+  /* Pipelines stage */
+  .sqlcard { border-radius: 14px; background: var(--navy); color: #fff; padding: 14px 22px; }
+  .sqlcard .k { font-family: var(--mono); font-size: 13px; letter-spacing: .14em; color: #9fb4c4; }
+  .sqlcard pre { margin: 6px 0 0; font-family: var(--mono); font-size: 21px; line-height: 1.4; }
+  .sq { border-radius: 5px; padding: 0 2px; transition: background-color .4s, color .4s; }
+  .sq.hl { background: var(--gold); color: var(--navy); }
+  .opbox {
+    display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 20px; white-space: nowrap;
+    border: 3px solid var(--navy); border-radius: 12px; background: #fff;
+  }
+  .opbox b { font-size: 22px; }
+  .opbox span { font-family: var(--mono); font-size: 16px; color: var(--muted); }
+  .vline { background: var(--navy); }
+  .badge2 {
+    display: flex; align-items: center; justify-content: center; border-radius: 50%;
+    background: var(--gold); color: var(--navy); font-family: var(--mono); font-weight: 700; font-size: 18px;
+  }
+  .visit { border: 4px solid var(--gold); border-radius: 16px; box-shadow: 0 0 0 6px rgba(212, 165, 42, .2); }
+  .lane { border-radius: 16px; background: var(--panel); border: 2px solid var(--line); }
+  .lanelabel { display: flex; align-items: center; font-size: 19px; font-weight: 700; white-space: nowrap; }
+  .slot {
+    display: flex; align-items: center; justify-content: center; border: 2.5px dashed #b8c1cb; border-radius: 10px;
+    color: var(--gray); font-size: 16px; font-weight: 600;
+  }
+  .token {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: nowrap;
+    border-radius: 10px; background: var(--navy); color: #fff;
+  }
+  .token b { font-size: 19px; }
+  .token small { font-size: 14px; font-weight: 600; letter-spacing: .04em; color: #f0d58a; }
+  .token.result { background: #fff; color: var(--navy); border: 3px solid var(--navy); }
+  .token.active { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--gold); }
+  .arrow.gold { background: var(--gold); }
+  .arrow.gold::after { border-left-color: var(--gold); }
+  .varrow { background: var(--navy); }
+  .varrow::after {
+    content: ""; position: absolute; left: 50%; top: -12px; transform: translateX(-50%);
+    border-bottom: 13px solid var(--navy); border-left: 9px solid transparent; border-right: 9px solid transparent;
+  }
+  .varrow.down::after { top: auto; bottom: -12px; border-bottom: 0; border-top: 13px solid var(--navy); }
+  .logline { display: flex; align-items: center; gap: 12px; font-size: 18px; white-space: nowrap; }
+  .logline .badge2 { position: static; flex: none; width: 30px; height: 30px; font-size: 16px; }
+  .logline span { color: var(--muted); }
+  .orderrow { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 700; white-space: nowrap; }
+  .orderrow .ol { width: 150px; font-family: var(--mono); font-size: 14px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .orderrow .ol.g { color: #a77f12; }
+  .orderrow i { font-style: normal; color: var(--gray); }
+  .fchip {
+    display: flex; align-items: center; justify-content: center; border-radius: 6px;
+    background: var(--gold); color: var(--navy); font-family: var(--mono); font-weight: 700; font-size: 15px; white-space: nowrap;
+  }
+  .mark { display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 800; }
+  .mark.ok { color: var(--teal); }
+  .mark.no { color: #b54a3c; }
+  .cell.rejected { background: #fbecea; border-color: #e3b3ad; color: #b54a3c; text-decoration: line-through; }
+  .vbox.focus { box-shadow: 0 0 0 4px #fff, 0 0 0 8px var(--gold); }
+  .vbox.wide .vt, .vbox.wide .vh { width: 180px; }
+  .vbox.wide .vh { width: 186px; font-size: 13px; letter-spacing: 0; }
+  .tagline { display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+  .tagline.right { justify-content: flex-end; }
+  .tagline.sm { font-size: 15px; }
+  .tagline b { margin: 0 .28em; color: #a77f12; }
+  .state {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
+    border: 3px dashed var(--gold); border-radius: 14px; background: #fffaf0;
+  }
+  .state.flash { background: #fbe7a6; }
+  .state .tg { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a77f12; }
+  .state .st { font-size: 18px; font-weight: 700; }
+  .state .sv { font-family: var(--mono); font-size: 32px; font-weight: 700; }
+  .state .sc { font-size: 15px; color: var(--muted); }
+  .state.global { border-style: solid; border-color: var(--navy); background: #fff; }
+  .state.global .tg { color: var(--teal); }
+  .ledger {
+    display: flex; align-items: center; justify-content: space-between; padding: 0 12px; white-space: nowrap;
+    border-radius: 8px; background: var(--panel); font-size: 17px; font-weight: 600;
+  }
+  .ledger b { font-family: var(--mono); color: #a77f12; }
+  .roledesc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; }
+  .roledesc b { font-family: var(--mono); font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: #a77f12; }
+  .roledesc span { font-size: 20px; font-weight: 600; }
+  .minichunk {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden;
+    border: 2.5px solid var(--navy); border-radius: 12px; background: #fff; box-shadow: 0 6px 18px rgba(27, 39, 51, .12);
+  }
+  .minichunk .mt { font-family: var(--mono); font-size: 14px; font-weight: 700; }
+  .minichunk .mcols { display: flex; }
+  .minichunk .mcol { display: flex; flex-direction: column; gap: 4px; width: 30px; margin: 0 3px; transition: width .45s, margin .45s, opacity .45s; }
+  .minichunk .mcol span { height: 12px; border-radius: 3px; background: var(--c); }
+  .minichunk .mcol.v, .minichunk.proj .mcol.q, .minichunk.proj .mcol.p { width: 0; margin: 0; opacity: 0; }
+  .minichunk.proj .mcol.v { width: 30px; margin: 0 3px; opacity: 1; }
+  .twin svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .tagline.gold { color: #a77f12; }
+  .scanbar { display: flex; align-items: center; gap: 16px; white-space: nowrap; font-size: 17px; font-weight: 600; color: var(--muted); }
+  .scanbar .ptrack { flex: 1; height: 14px; border-radius: 7px; background: var(--line); overflow: hidden; }
+  .scanbar .ptrack i { display: block; height: 100%; min-width: 6px; border-radius: 7px; background: var(--gold); transition: width 1.6s var(--ease); }
+  .scanbar .pv { min-width: 190px; text-align: right; font-family: var(--mono); font-weight: 700; color: var(--navy); }
+
+  /* Controls */
+  .controls { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 2rem; }
+  .btn {
+    min-width: 11rem; padding: .85rem 1.6rem; border-radius: 12px; font-weight: 700; font-size: 1.25rem;
+    border: 2.5px solid var(--navy); background: #fff; transition: opacity .2s, background-color .2s;
+  }
+  #back { justify-self: end; }
+  #next { justify-self: start; }
+  .btn.primary { background: var(--navy); color: #fff; }
+  .btn:disabled { opacity: .3; cursor: default; }
+  .progress { text-align: center; min-width: 18rem; }
+  .progress .ptext { font-size: 1.2rem; font-weight: 700; white-space: nowrap; }
+  .progress .ptext span { font-family: var(--mono); color: var(--teal); margin-right: .5rem; }
+  .pbar { display: flex; gap: .35rem; margin-top: .45rem; }
+  .pbar i { flex: 1; height: .4rem; border-radius: 3px; background: var(--line); transition: background-color .3s; }
+  .pbar i.on { background: var(--gold); }
+
+  [hidden] { display: none !important; }
+
+  /* Placeholder for upcoming sections */
+  .placeholder {
+    position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem;
+    border: 3px dashed var(--line); border-radius: 16px; color: var(--muted);
+  }
+  .placeholder .pn { font-size: 2.6rem; font-weight: 700; color: var(--navy); }
+  .placeholder .ps { font-family: var(--mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .el, .rg-label { transition-duration: .01s !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="top" aria-label="Demo sections">
+    <div class="kicker">DuckDB · Vectorized</div>
+    <div class="tabs" id="tabs"></div>
+  </nav>
+
+  <header class="head">
+    <div class="step-no" id="section"></div>
+    <h1 class="swap" id="title"></h1>
+    <div class="rule"></div>
+    <p class="sub swap" id="sub"></p>
+  </header>
+
+  <div class="stage-wrap" id="wrap">
+    <div class="stage" id="stage" aria-hidden="true"></div>
+    <div class="stage" id="stage2" aria-hidden="true"></div>
+    <div class="stage" id="stage3" aria-hidden="true"></div>
+    <div class="placeholder" id="placeholder" hidden><div class="ps">Coming next</div><div class="pn" id="phName"></div></div>
+  </div>
+
+  <div class="controls">
+    <button class="btn" id="back" type="button">← Back</button>
+    <div class="progress" id="progress" aria-live="polite">
+      <div class="ptext" id="ptext"></div>
+      <div class="pbar" id="pbar"></div>
+    </div>
+    <button class="btn primary" id="next" type="button">Next →</button>
+  </div>
+</div>
+
+<script>
+const STEPS = [
+  { tab: 'Database file',   title: 'Start with the database file',      sub: 'Illustrative 300,000-row example · our café experiment used 10,000 rows' },
+  { tab: 'Table rows',      title: 'A table is rows and columns',       sub: 'The first 10 rows of the 300,000-row example' },
+  { tab: 'Row groups',      title: 'Rows are split into row groups',    sub: 'This example: 4 rows per group · DuckDB default: 122,880' },
+  { tab: 'Column segments', title: 'Each column is stored in segments', sub: 'In each row group, a column uses one or more segments, commonly compressed' },
+  { tab: 'Query columns',   title: 'Our café query needs two columns',  sub: 'SELECT SUM(quantity * unit_price) FROM cafe_sales WHERE quantity >= 2' },
+];
+const QUERY_COLS = ['quantity', 'unit_price'];
+const CHUNK_STEPS = [
+  { tab: 'Table scan', title: 'The scan reads only the needed columns', sub: 'quantity and unit_price are read · sale_id and item are skipped' },
+  { tab: 'Vectors',    title: 'Each column’s values become a Vector',   sub: 'A Vector holds one column’s values in memory' },
+  { tab: 'DataChunk',  title: 'A DataChunk groups the Vectors',         sub: 'The same position number in each Vector is the same row' },
+  { tab: 'Batches',    title: 'The scan produces one chunk at a time',  sub: 'This example: 6 rows per chunk · DuckDB default: up to 2,048' },
+];
+const PIPE_STEPS = [
+  { tab: 'Roles',              title: 'Sources, operators and sinks',                  sub: 'A pipeline passes DataChunks from its source, through operators, into its sink' },
+  { tab: 'Physical plan',      title: 'The query becomes a tree of operators',         sub: 'Each operator takes its input from the operator below it' },
+  { tab: 'Visit Aggregate',    title: 'Building starts at the root: Aggregate',        sub: 'One operator, two roles: sink of the new input pipeline, source of the output pipeline' },
+  { tab: 'Visit Projection',   title: 'Next, Projection joins the input pipeline',     sub: 'Neither source nor sink, so it becomes an intermediate operator' },
+  { tab: 'Visit Table Scan',   title: 'Last, Table Scan becomes the source',           sub: 'A leaf with no children: it supplies the input pipeline’s chunks' },
+  { tab: 'Two pipelines',      title: 'Built top-down, executed bottom-up',            sub: 'The output pipeline reads the result after the input pipeline finishes' },
+  { tab: 'Scan',               title: 'Execution: the scan produces a DataChunk',      sub: 'Example chunk: rows 0–5 of quantity and unit_price' },
+  { tab: 'Filter',             title: 'The scan tests quantity >= 2',                  sub: 'The filter is pushed down into the scan · rows 0 and 5 fail (quantity = 1)' },
+  { tab: 'Selection vector',   title: 'A selection vector lists the passing positions', sub: 'Example: 4 of 6 pass · in our trace: 2,048 candidates → 1,638 qualifying' },
+  { tab: 'Apply selection',    title: 'Both columns keep the same positions',          sub: 'The scan’s output chunk holds only the selected rows, still aligned' },
+  { tab: 'Projection',         title: 'Projection computes quantity × unit_price',     sub: 'A new Vector with one value per row: 4 in, 4 out' },
+  { tab: 'Aggregate sink',     title: 'The aggregate sink adds the chunk to its state', sub: 'The SUM state is intermediate: it is not the query result' },
+  { tab: 'More chunks',        title: 'Every chunk updates the same state',            sub: 'Scan → Projection → sink repeats per chunk · shown: three 6-row example chunks' },
+  { tab: 'Rest of the table',  title: 'The example showed 18 rows; the scan reads all 10,000', sub: 'Every later chunk takes the same path · only rows with quantity >= 2 add to the SUM' },
+  { tab: 'Combine & finalize', title: 'At the end, the state is combined and finalized', sub: 'Combine merges local state into the global state; Finalize marks it finished' },
+  { tab: 'Output pipeline',    title: 'The output pipeline returns one row',           sub: 'Now a source, the aggregate emits a 1-row DataChunk' },
+];
+
+const COLS = [
+  { key: 'sale_id',    w: 110, color: 'var(--gray)' },
+  { key: 'item',       w: 160, color: 'var(--teal)' },
+  { key: 'quantity',   w: 130, color: 'var(--gold)' },
+  { key: 'unit_price', w: 140, color: 'var(--slate)' },
+];
+// First 10 rows of cafe_sales from dataset/generate_data.sql.
+const ROWS = [
+  [0, 'Coffee', 1, '3.00'], [1, 'Muffin', 4, '4.25'], [2, 'Juice', 2, '4.50'], [3, 'Tea', 5, '3.50'],
+  [4, 'Cookie', 3, '2.50'], [5, 'Latte', 1, '5.25'], [6, 'Sandwich', 4, '8.75'], [7, 'Coffee', 2, '3.00'],
+  [8, 'Muffin', 5, '4.25'], [9, 'Juice', 3, '4.50'],
+];
+const GROUP_SIZE = 4;
+const REAL_GROUP_ROWS = ['122,880', '122,880', '54,240'];
+const GROUPS = [];
+for (let r = 0; r < ROWS.length; r += GROUP_SIZE) GROUPS.push(ROWS.slice(r, r + GROUP_SIZE).map((_, i) => r + i));
+const groupOf = (r) => Math.floor(r / GROUP_SIZE);
+
+const TW = COLS.reduce((s, c) => s + c.w, 0);
+const RH = 32, HH = 40;
+const colX = (x0, c, gap = 0) => x0 + COLS.slice(0, c).reduce((s, k) => s + k.w, 0) + c * gap;
+
+/* ---------- build the persistent elements once ---------- */
+const stage = document.getElementById('stage');
+const stage2 = document.getElementById('stage2');
+const make = (cls, html = '', parent = stage) => {
+  const d = document.createElement('div');
+  d.className = 'el ' + cls;
+  d.innerHTML = html;
+  parent.appendChild(d);
+  return d;
+};
+const ICON_FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+const ICON_TABLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16M15 4v16"/></svg>';
+
+const E = {
+  file:  make('file', `<div class="file-label">${ICON_FILE}cafe.duckdb <small>database file</small></div>`),
+  rgs:   GROUPS.map((g, i) => make('rg',
+    `<div class="rg-label"><div class="t">Row group ${i}</div><div class="c">${g.length} rows</div></div>` +
+    `<div class="rg-real"><div class="k">at 300,000 rows</div><div class="v">${REAL_GROUP_ROWS[i]} rows</div></div>`)),
+  segs:  COLS.map((c) => make('seg', `<div class="badge">compressed</div>`)),
+  chip:  make('chip', `${ICON_TABLE}<div><div class="n">cafe_sales</div><div class="r">300,000 rows · example</div></div>`),
+  title: make('title', `<span class="n">cafe_sales</span><span class="pill">10 of 300,000 rows</span>`),
+  hdrs:  COLS.map((c) => make('hdr', c.key)),
+  cells: ROWS.map((row, r) => row.map((v, c) => make('cell' + (r % 2 ? ' alt' : ''), String(v)))),
+  cap:   make('seg-caption', 'Every row group has its own segments'),
+};
+E.segs.forEach((s, c) => s.style.setProperty('--c', COLS[c].color));
+E.hdrs.forEach((h, c) => h.style.setProperty('--c', COLS[c].color));
+E.cells.forEach((row) => row.forEach((el, c) => el.style.setProperty('--c', COLS[c].color)));
+
+function place(el, s) {
+  el.style.transform = `translate(${s.x}px, ${s.y}px)`;
+  el.style.width = s.w + 'px';
+  el.style.height = s.h + 'px';
+  el.style.opacity = s.o ?? 1;
+  el.style.transitionDelay = (s.d || 0) + 'ms';
+  el.style.pointerEvents = 'none';
+}
+const hide = (el, s) => place(el, { ...s, o: 0 });
+
+/* ---------- one layout per step (step 4 has a "separate" phase, then "compress") ---------- */
+const LAYOUTS = {
+  1() {
+    const chip = { x: 470, y: 255, w: 340, h: 100 };
+    place(E.file, { x: 440, y: 40, w: 400, h: 500 });
+    place(E.chip, chip);
+    hide(E.title, { x: 370, y: 52, w: 540, h: 36 });
+    hide(E.cap, { x: 830, y: 410, w: 400, h: 30 });
+    E.hdrs.forEach((el, c) => { el.classList.remove('tint'); hide(el, { x: chip.x + 20 + c * 66, y: chip.y + 20, w: 60, h: 10 }); });
+    E.cells.forEach((row, r) => row.forEach((el, c) => {
+      el.classList.remove('packed', 'col-tint');
+      hide(el, { x: chip.x + 20 + c * 66, y: chip.y + 34 + r * 5, w: 60, h: 4 });
+    }));
+    layoutGroupsHidden();
+    E.segs.forEach((s) => { s.classList.remove('done'); hide(s, { x: 640, y: 300, w: 10, h: 10 }); });
+  },
+
+  // Opening the file: zoom in, the table chip becomes a lid above where the rows will appear.
+  '2a'() {
+    const x0 = 370, y0 = 100;
+    place(E.file, { x: 16, y: 8, w: 1248, h: 584 });
+    place(E.chip, { x: x0, y: y0 - 30, w: TW, h: 100 });
+    hide(E.title, { x: x0, y: 50, w: TW, h: 36 });
+    E.hdrs.forEach((el, c) => hide(el, { x: colX(x0, c), y: y0, w: COLS[c].w, h: HH }));
+    E.cells.forEach((row) => row.forEach((el, c) => hide(el, { x: colX(x0, c), y: y0, w: COLS[c].w, h: RH })));
+  },
+
+  2() {
+    const x0 = 370, y0 = 100;
+    place(E.file, { x: 16, y: 8, w: 1248, h: 584 });
+    hide(E.chip, { x: x0, y: y0, w: TW, h: HH });
+    place(E.title, { x: x0, y: 50, w: TW, h: 36 });
+    hide(E.cap, { x: 830, y: 410, w: 400, h: 30 });
+    E.hdrs.forEach((el, c) => { el.classList.remove('tint'); place(el, { x: colX(x0, c), y: y0, w: COLS[c].w, h: HH }); });
+    E.cells.forEach((row, r) => row.forEach((el, c) => {
+      el.classList.remove('packed', 'col-tint');
+      place(el, { x: colX(x0, c), y: y0 + HH + r * RH, w: COLS[c].w, h: RH, d: 120 + r * 35 });
+    }));
+    layoutGroupsHidden();
+    E.segs.forEach((s) => { s.classList.remove('done'); hide(s, { x: 640, y: 300, w: 10, h: 10 }); });
+  },
+
+  3() {
+    const labelW = 180, realW = 210;
+    const x0 = (1280 - (labelW + TW + realW)) / 2 + labelW, y0 = 86;
+    place(E.file, { x: 16, y: 8, w: 1248, h: 584 });
+    hide(E.chip, { x: x0, y: y0, w: TW, h: 300 });
+    hide(E.title, { x: x0, y: 36, w: TW, h: 36 });
+    hide(E.cap, { x: 830, y: 410, w: 400, h: 30 });
+    E.hdrs.forEach((el, c) => { el.classList.remove('tint'); place(el, { x: colX(x0, c), y: y0, w: COLS[c].w, h: HH }); });
+
+    let cursor = y0 + HH + 16;
+    GROUPS.forEach((rows, g) => {
+      const fr = E.rgs[g];
+      fr.classList.remove('top-label', 'focus');
+      fr.classList.add('show-real');
+      place(fr, { x: x0 - labelW, y: cursor - 8, w: labelW + TW + realW, h: rows.length * RH + 16, d: 250 });
+      rows.forEach((r, i) => E.cells[r].forEach((el, c) => {
+        el.classList.remove('packed', 'col-tint');
+        place(el, { x: colX(x0, c), y: cursor + i * RH, w: COLS[c].w, h: RH });
+      }));
+      cursor += rows.length * RH + 16 + 18;
+    });
+    E.segs.forEach((s) => { s.classList.remove('done'); hide(s, { x: 400, y: 230, w: 10, h: 10 }); });
+  },
+
+  '4a'() { layoutSegments(false); },
+  4() { layoutSegments(true); },
+  5() { layoutSegments(true); },
+};
+
+function layoutGroupsHidden() {
+  E.rgs.forEach((fr, g) => {
+    fr.classList.remove('top-label', 'focus', 'show-real');
+    hide(fr, { x: 175, y: 134 + g * 162, w: 930, h: GROUPS[g].length * RH + 16 });
+  });
+}
+
+function layoutSegments(compressed) {
+  const big = { x: 40, y: 140, w: 740, h: compressed ? 270 : 300 };
+  const gap = 40;
+  const sx = big.x + (big.w - (TW + 3 * gap)) / 2;
+  const hy = big.y + 66, cy = hy + HH + 26;
+  const packedH = 14, packedStep = 18;
+
+  place(E.file, { x: 16, y: 8, w: 1248, h: 584 });
+  hide(E.chip, { x: 400, y: 200, w: 300, h: 100 });
+  hide(E.title, { x: 40, y: 36, w: 320, h: 42 });
+
+  E.rgs.forEach((fr) => fr.classList.remove('show-real'));
+  const rg0 = E.rgs[0];
+  rg0.classList.add('top-label', 'focus');
+  place(rg0, { ...big, d: compressed ? 200 : 0 });
+
+  E.hdrs.forEach((el, c) => {
+    el.classList.add('tint');
+    place(el, { x: colX(sx, c, gap), y: hy, w: COLS[c].w, h: HH });
+  });
+
+  GROUPS[0].forEach((r, i) => E.cells[r].forEach((el, c) => {
+    const x = colX(sx, c, gap);
+    el.classList.toggle('packed', compressed);
+    el.classList.add('col-tint');
+    if (compressed) place(el, { x: x + 14, y: cy + 14 + i * packedStep, w: COLS[c].w - 28, h: packedH, d: c * 90 });
+    else place(el, { x, y: cy + i * RH, w: COLS[c].w, h: RH });
+  }));
+
+  E.segs.forEach((s, c) => {
+    const n = GROUPS[0].length;
+    const h = compressed ? n * packedStep + 24 : n * RH + 20;
+    s.classList.toggle('done', compressed);
+    place(s, { x: colX(sx, c, gap) - 10, y: cy - 10, w: COLS[c].w + 20, h, d: compressed ? c * 90 : 300 });
+  });
+
+  // The other row groups shrink into cards on the right, already stored as segments.
+  let y = big.y;
+  GROUPS.slice(1).forEach((rows, k) => {
+    const g = k + 1;
+    const h = 70 + rows.length * 13 + 20;
+    const card = { x: 830, y, w: 400, h };
+    E.rgs[g].classList.add('top-label');
+    E.rgs[g].classList.remove('focus');
+    place(E.rgs[g], card);
+    rows.forEach((r, i) => E.cells[r].forEach((el, c) => {
+      el.classList.add('packed', 'col-tint');
+      place(el, { x: card.x + 24 + c * 90, y: card.y + 64 + i * 13, w: 78, h: 10 });
+    }));
+    y += h + 26;
+  });
+  place(E.cap, { x: 830, y, w: 400, h: 30, d: 400 });
+}
+
+function markQuery(on) {
+  COLS.forEach((col, c) => {
+    const needed = QUERY_COLS.includes(col.key);
+    const els = [E.hdrs[c], E.segs[c], ...E.cells.map((row) => row[c])];
+    els.forEach((el) => el.classList.toggle('unused', on && !needed));
+    [E.hdrs[c], E.segs[c]].forEach((el) => el.classList.toggle('needed', on && needed));
+  });
+}
+
+/* ---------- DataChunks: stored segments -> table scan -> Vectors -> DataChunks ---------- */
+// sale_id 0-17 of cafe_sales (dataset/generate_data.sql).
+const QTY = [1, 4, 2, 5, 3, 1, 4, 2, 5, 3, 1, 4, 2, 5, 3, 1, 4, 2];
+const PRICE = ['3.00', '4.25', '4.50', '3.50', '2.50', '5.25', '8.75', '3.00', '4.25', '4.50', '3.50', '2.50', '5.25', '8.75', '3.00', '4.25', '4.50', '3.50'];
+const CHUNK_ROWS = 6, N_CHUNKS = 3, N_BARS = 20;
+const NEED = COLS.map((c, i) => (QUERY_COLS.includes(c.key) ? i : -1)).filter((i) => i >= 0);
+const CW = 104, VBW = 196, VBH = 364, VBH_COMPACT = 254;
+const sx2 = (c) => 43 + c * 116;
+const barY = (r) => 170 + r * 17;
+const cardBox = (k) => ({ x: 760 + k * 150, y: 390, w: 136, h: 138 });
+const CHUNK_FRAME = { x: 786, y: 70, w: 438, h: 436 };
+const BUILD_FRAME = { x: 786, y: 56, w: 438, h: 320 };
+const make2 = (cls, html) => make(cls, html, stage2);
+const ICON_DISK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>';
+const ICON_CHIP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>';
+
+const D = {
+  zones:   [make2('zone disk'), make2('zone ram')],
+  regions: [make2('region', `${ICON_DISK}Storage <small>database file</small>`), make2('region', `${ICON_CHIP}Memory <small>query execution</small>`)],
+  rg:      make2('rg top-label', '<div class="rg-label"><div class="t">Row group 0</div><div class="c">122,880 rows</div></div>'),
+  segs:    COLS.map(() => make2('seg')),
+  hdrs:    COLS.map((c) => make2('hdr tint small', c.key)),
+  bars:    COLS.map(() => Array.from({ length: N_BARS }, () => make2('cell packed col-tint'))),
+  window:  make2('window'),
+  wtag:    make2('wtag'),
+  frames:  Array.from({ length: N_CHUNKS }, (_, k) => make2('cframe',
+    `<div class="full"><span class="n">DataChunk</span><span class="pill">${CHUNK_ROWS} rows</span></div><div class="short">Chunk ${k + 1}</div>`)),
+  boxes:   Array.from({ length: N_CHUNKS }, () => NEED.map((c) => make2('vbox', `<div class="vt">Vector</div><div class="vh">${COLS[c].key}</div>`))),
+  idx:     Array.from({ length: N_CHUNKS }, () => NEED.map(() => Array.from({ length: CHUNK_ROWS }, (_, i) => make2('idx', String(i))))),
+  vals:    Array.from({ length: N_CHUNKS }, (_, k) => [QTY, PRICE].map((col) =>
+    col.slice(k * CHUNK_ROWS, (k + 1) * CHUNK_ROWS).map((v) => make2('cell vcell col-tint packed', String(v))))),
+  band:    make2('band'),
+  scan:    make2('scan', 'Table Scan'),
+  arrows:  [make2('arrow'), make2('arrow')],
+  dots:    make2('dots', '⋯'),
+  note:    make2('note', '<div class="big">Up to <b>2,048</b> rows per chunk</div><div class="s">A 122,880-row group = 60 × 2,048 rows</div>'),
+  flow:    make2('seg-caption', 'Downstream operators receive one chunk at a time'),
+};
+COLS.forEach((col, c) => [D.segs[c], D.hdrs[c], ...D.bars[c]].forEach((el) => el.style.setProperty('--c', col.color)));
+NEED.forEach((c, j) => D.vals.forEach((chunk, k) =>
+  [D.boxes[k][j], ...chunk[j]].forEach((el) => el.style.setProperty('--c', COLS[c].color))));
+
+function layoutStorage2(scanOn) {
+  place(D.zones[0], { x: 10, y: 4, w: 524, h: 592 });
+  place(D.zones[1], { x: 742, y: 4, w: 528, h: 592 });
+  place(D.regions[0], { x: 28, y: 14, w: 400, h: 36 });
+  place(D.regions[1], { x: 760, y: 14, w: 400, h: 36 });
+  place(D.rg, { x: 24, y: 60, w: 490, h: 480 });
+  COLS.forEach((col, c) => {
+    const needed = NEED.includes(c);
+    [D.hdrs[c], D.segs[c], ...D.bars[c]].forEach((el) => el.classList.toggle('unused', scanOn && !needed));
+    [D.hdrs[c], D.segs[c]].forEach((el) => el.classList.toggle('needed', scanOn && needed));
+    place(D.hdrs[c], { x: sx2(c), y: 112, w: CW, h: 34 });
+    place(D.segs[c], { x: sx2(c) - 6, y: 156, w: CW + 12, h: 360 });
+    D.bars[c].forEach((el, r) => place(el, { x: sx2(c) + 8, y: barY(r), w: CW - 16, h: 10, o: r < 18 ? 1 : r === 18 ? 0.45 : 0.15 }));
+  });
+  const o = scanOn ? 1 : 0, d = scanOn ? 300 : 0;
+  place(D.scan, { x: 552, y: 262, w: 158, h: 76, o, d });
+  place(D.arrows[0], { x: 518, y: 298, w: 22, h: 4, o, d });
+  place(D.arrows[1], { x: 716, y: 298, w: 50, h: 4, o, d });
+}
+
+function placeWindow(k, show = true) {
+  const x = sx2(NEED[0]) - 13, y = barY(k * CHUNK_ROWS) - 7;
+  const w = sx2(NEED[1]) + CW + 13 - x, h = (CHUNK_ROWS - 1) * 17 + 24;
+  D.wtag.textContent = `rows ${k * CHUNK_ROWS}–${(k + 1) * CHUNK_ROWS - 1}`;
+  place(D.window, { x, y, w, h, o: show ? 1 : 0 });
+  place(D.wtag, { x: x - 116, y: y + h / 2 - 15, w: 106, h: 30, o: show ? 1 : 0 });
+}
+
+function vectorBox(k, mode, j) {
+  if (mode === 'card') { const c = cardBox(k); return { x: c.x + 12 + j * 60, y: c.y + 34, w: 52, h: 94 }; }
+  if (mode === 'vectors' || (mode === 'store' && k === 0)) return { x: [780, 1060][j], y: 110, w: VBW, h: VBH };
+  if (mode === 'chunk') return { x: [802, 1012][j], y: 126, w: VBW, h: VBH };
+  return { x: [802, 1012][j], y: 106, w: VBW, h: VBH_COMPACT };
+}
+
+// mode: 'store' (hidden in its segment), 'vectors', 'chunk', 'assembly' (step 4 build spot) or 'card'.
+function layoutChunk(k, mode, d = 0) {
+  const inMemory = mode !== 'store';
+  const big = mode === 'vectors' || mode === 'chunk';
+  const frame = mode === 'card' ? cardBox(k) : mode === 'chunk' || (k === 0 && mode !== 'assembly') ? CHUNK_FRAME : BUILD_FRAME;
+  D.frames[k].classList.toggle('card', mode === 'card');
+  place(D.frames[k], { ...frame, o: inMemory && mode !== 'vectors' ? 1 : 0, d });
+
+  NEED.forEach((_, j) => {
+    const b = vectorBox(k, mode, j);
+    const box = D.boxes[k][j];
+    box.classList.toggle('compact', mode === 'assembly');
+    box.classList.toggle('mini', mode === 'card');
+    place(box, { ...b, o: inMemory ? 1 : 0, d: d + (mode === 'vectors' ? 150 : 0) });
+
+    D.vals[k][j].forEach((el, i) => {
+      const s = mode === 'store' ? { x: sx2(NEED[j]) + 8, y: barY(k * CHUNK_ROWS + i), w: CW - 16, h: 10, o: 0 }
+        : mode === 'card' ? { x: b.x + 4, y: b.y + 6 + i * 14, w: 44, h: 10 }
+        : big ? { x: b.x + 44, y: b.y + 88 + i * 44, w: 140, h: 44 }
+        : { x: b.x + 44, y: b.y + 76 + i * 28, w: 140, h: 28 };
+      el.classList.toggle('packed', !inMemory || mode === 'card');
+      place(el, { ...s, d: d + (inMemory && mode !== 'card' ? 200 + i * 50 + j * 25 : 0) });
+      place(D.idx[k][j][i], { x: b.x + 4, y: s.y, w: 38, h: s.h, o: inMemory && mode !== 'card' ? 1 : 0, d: d + (big ? 500 : 0) });
+    });
+  });
+}
+
+function hideExtras() {
+  bandAt(0, false);
+  place(D.dots, { x: 1206, y: 435, w: 50, h: 50, o: 0 });
+  place(D.note, { x: 766, y: 70, w: 480, h: 230, o: 0 });
+  place(D.flow, { x: 748, y: 540, w: 516, h: 30, o: 0 });
+}
+
+function bandAt(p, show = true) {
+  place(D.band, { x: 806, y: 126 + 88 + p * 44 - 3, w: 398, h: 50, o: show ? 1 : 0 });
+  D.idx[0].forEach((col) => col.forEach((el, i) => el.classList.toggle('on', show && i === p)));
+}
+
+const CLAYOUTS = {
+  pre() {
+    layoutStorage2(false);
+    placeWindow(0, false);
+    hideExtras();
+    D.vals.forEach((_, k) => layoutChunk(k, 'store'));
+  },
+  1() {
+    layoutStorage2(true);
+    placeWindow(0, false);
+    hideExtras();
+    D.vals.forEach((_, k) => layoutChunk(k, 'store'));
+  },
+  2() {
+    layoutStorage2(true);
+    placeWindow(0);
+    hideExtras();
+    D.vals.forEach((_, k) => layoutChunk(k, k === 0 ? 'vectors' : 'store', 350));
+  },
+  3() {
+    layoutStorage2(true);
+    placeWindow(0);
+    hideExtras();
+    D.vals.forEach((_, k) => layoutChunk(k, k === 0 ? 'chunk' : 'store'));
+  },
+};
+
+function runBatches() {
+  const at = (ms, fn) => timers.push(setTimeout(fn, ms));
+  layoutStorage2(true);
+  hideExtras();
+  layoutChunk(0, 'card');
+  layoutChunk(1, 'store');
+  layoutChunk(2, 'store');
+  placeWindow(1);
+  at(800, () => layoutChunk(1, 'assembly'));
+  at(2000, () => { layoutChunk(1, 'card'); placeWindow(2); });
+  at(2800, () => layoutChunk(2, 'assembly'));
+  at(4000, () => {
+    layoutChunk(2, 'card');
+    place(D.dots, { x: 1206, y: 435, w: 50, h: 50, d: 400 });
+    place(D.flow, { x: 748, y: 540, w: 516, h: 30, d: 400 });
+  });
+  at(4500, () => place(D.note, { x: 766, y: 70, w: 480, h: 230 }));
+}
+
+function instant(root, fn) {
+  const els = root.querySelectorAll('.el');
+  els.forEach((el) => { el.style.transition = 'none'; });
+  fn();
+  void root.offsetWidth;
+  els.forEach((el) => { el.style.transition = ''; });
+}
+
+function renderChunks(n, prev) {
+  if (prev === 0) instant(stage2, n === 4 ? CLAYOUTS[3] : CLAYOUTS.pre);
+  if (n === 4) { runBatches(); return; }
+  if (n === 1 && prev === 0) { timers.push(setTimeout(CLAYOUTS[1], 300)); return; }
+  CLAYOUTS[n]();
+  if (n === 3) for (let p = 0; p < CHUNK_ROWS; p++) timers.push(setTimeout(() => bandAt(p), 1100 + p * 650));
+}
+
+function renderStorage(n, prev) {
+  markQuery(false);
+  if (n === 2 && prev === 1) {
+    LAYOUTS['2a']();
+    timers.push(setTimeout(() => LAYOUTS[2](), 750));
+  } else if (n === 4 && prev < 4) {
+    LAYOUTS['4a']();
+    timers.push(setTimeout(() => LAYOUTS[4](), 1100));
+  } else {
+    LAYOUTS[n]();
+  }
+  if (n === 5) markQuery(true);
+}
+
+/* ---------- Pipelines: construction, then one chunk through the input pipeline ---------- */
+const stage3 = document.getElementById('stage3');
+const make3 = (cls, html) => make(cls, html, stage3);
+const Q6 = QTY.slice(0, CHUNK_ROWS), P6 = PRICE.slice(0, CHUNK_ROWS);
+const SEL = Q6.map((q, r) => (q >= 2 ? r : -1)).filter((r) => r >= 0);
+const PROD = SEL.map((r) => (Q6[r] * Number(P6[r])).toFixed(2));
+// Running SUM for sale_id 0-17 with quantity >= 2, in chunks of 6 rows (checked against cafe-10k.duckdb).
+const LEDGER = [['Rows 0–5', '+51.00', '51.00'], ['Rows 6–11', '+85.75', '136.75'], ['Rows 12–17', '+88.25', '225.00']];
+const OPS = ['agg', 'proj', 'scan'];
+const TREE = { agg: { x: 64, y: 194, w: 436, h: 80 }, proj: { x: 64, y: 320, w: 436, h: 80 }, scan: { x: 64, y: 446, w: 436, h: 80 } };
+const OUT_LANE = { x: 600, y: 40, w: 656, h: 120 }, IN_LANE = { x: 600, y: 224, w: 656, h: 120 };
+const STRIP = { x: 24, y: 4, w: 1232, h: 92 }, STRIP_LABEL = { x: 44, y: 34, w: 170, h: 30 };
+const slotAt = (lane, x, w) => ({ x, y: lane.y + 28, w, h: 64 });
+const stripAt = (x) => ({ x, y: 16, w: 240, h: 68 });
+const rowY = (i) => 274 + i * 40;
+const tok = (name, role) => `<b>${name}</b><small>${role}</small>`;
+const ROLES = [
+  { name: 'Table Scan', role: 'source', verb: 'produces DataChunks' },
+  { name: 'Projection', role: 'operator', verb: 'transforms DataChunks' },
+  { name: 'Aggregate', role: 'sink', verb: 'consumes DataChunks into state' },
+];
+const ROLE_X = [70, 490, 910];
+const miniCol = (cls, color) => `<div class="mcol ${cls}" style="--c:${color}">${'<span></span>'.repeat(4)}</div>`;
+const chunkAt = (i) => ({ x: ROLE_X[i] + 95, y: 318, w: 110, h: 104 });
+const chunkHead = (rows) => `<div class="full"><span class="n">DataChunk</span><span class="pill">${rows}</span></div>`;
+
+const P = {
+  roleToks:  ROLES.map((r) => make3('token', tok(r.name, r.role))),
+  roleDescs: ROLES.map((r) => make3('roledesc', `<b>${r.role}</b><span>${r.verb}</span>`)),
+  roleArrows: [make3('arrow gold'), make3('arrow gold')],
+  miniChunk: make3('minichunk', `<div class="mt">DataChunk</div><div class="mcols">${miniCol('q', 'var(--gold)')}${miniCol('p', 'var(--slate)')}${miniCol('v', 'var(--navy)')}</div>`),
+  roleState: make3('state', '<div class="tg">sink state</div><div class="st">SUM state</div><div class="sc">updated by each chunk</div>'),
+  sql: make3('sqlcard', '<div class="k">SQL</div><pre>SELECT <span class="sq" data-op="agg">SUM(<span class="sq" data-op="proj">quantity * unit_price</span>)</span>\n       AS revenue\nFROM <span class="sq" data-op="scan">cafe_sales</span>\nWHERE <span class="sq" data-op="scan">quantity &gt;= 2</span>;</pre>'),
+  lines:  [make3('vline'), make3('vline')],
+  tree: {
+    agg:  make3('opbox', '<b>Ungrouped Aggregate</b><span>sum_no_overflow(#0)</span>'),
+    proj: make3('opbox', '<b>Projection</b><span>#0 = quantity * unit_price</span>'),
+    scan: make3('opbox', '<b>Table Scan</b><span>cafe_sales · filter quantity &gt;= 2</span>'),
+  },
+  badges: OPS.map((_, i) => make3('badge2', String(i + 1))),
+  visit:  make3('visit'),
+  outLane: make3('lane'),
+  inLane:  make3('lane'),
+  outLabel: make3('lanelabel', 'Output pipeline'),
+  inLabel:  make3('lanelabel', 'Input pipeline'),
+  slots: [make3('slot', 'source'), make3('slot', 'operator')],
+  laneArrows: [make3('arrow gold'), make3('arrow gold'), make3('arrow')],
+  tokens: {
+    scan:   make3('token', tok('Table Scan', 'source')),
+    proj:   make3('token', tok('Projection', 'operator')),
+    aggIn:  make3('token', tok('Aggregate', 'sink')),
+    aggOut: make3('token', tok('Aggregate', 'source')),
+    result: make3('token result', '<b>Result</b>'),
+  },
+  twin: make3('twin', '<svg viewBox="0 0 420 120" preserveAspectRatio="none"><path d="M16 0V60H405V120" fill="none" stroke="#d4a52a" stroke-width="3" stroke-dasharray="8 6"/></svg>'),
+  twinLabel: make3('tagline gold', 'same Aggregate, two roles'),
+  dep: make3('varrow'),
+  depLabel: make3('tagline right sm', 'waits for the input pipeline'),
+  log: [
+    make3('logline', '<div class="badge2">1</div><b>Aggregate</b><span>sink of input pipeline · source of output pipeline</span>'),
+    make3('logline', '<div class="badge2">2</div><b>Projection</b><span>operator → added to the input pipeline</span>'),
+    make3('logline', '<div class="badge2">3</div><b>Table Scan</b><span>leaf → source of the input pipeline</span>'),
+  ],
+  order: [
+    make3('orderrow', '<span class="ol">Built</span>Aggregate <i>→</i> Projection <i>→</i> Table Scan'),
+    make3('orderrow', '<span class="ol g">Chunks flow</span>Table Scan <i>→</i> Projection <i>→</i> Aggregate'),
+  ],
+  fchip: make3('fchip', 'filter: quantity &gt;= 2'),
+  frame: make3('cframe', chunkHead('6 rows')),
+  boxes: NEED.map((c) => make3('vbox', `<div class="vt">Vector</div><div class="vh">${COLS[c].key}</div>`)),
+  idx:   NEED.map(() => Q6.map((_, i) => make3('idx', String(i)))),
+  cells: [Q6, P6].map((col) => col.map((v) => make3('cell vcell col-tint', String(v)))),
+  marks: Q6.map((q) => make3('mark ' + (q >= 2 ? 'ok' : 'no'), q >= 2 ? '✓' : '✕')),
+  selBox:   make3('vbox', '<div class="vt">Selection</div><div class="vh">sel</div>'),
+  selIdx:   SEL.map((_, i) => make3('idx', String(i))),
+  selVals:  SEL.map((r) => make3('cell vcell col-tint', String(r))),
+  selCount: make3('tagline', `count = <b>${SEL.length}</b>`),
+  real:     make3('tagline'),
+  prodFrame: make3('cframe', chunkHead(`${SEL.length} rows`)),
+  prodBox:   make3('vbox wide', '<div class="vt">Vector #0</div><div class="vh">quantity × unit_price</div>'),
+  prodIdx:   PROD.map((_, i) => make3('idx', String(i))),
+  prod:      PROD.map((v) => make3('cell vcell col-tint', v)),
+  prodTag:   make3('tagline', 'Real chunk: <b>1,638</b> in → <b>1,638</b> out'),
+  state:  make3('state', '<div class="tg">local · intermediate</div><div class="st">SUM state</div><div class="sv"></div><div class="sc"></div>'),
+  ghosts: PROD.map((v) => make3('cell vcell col-tint', v)),
+  ledger: [...LEDGER.map(([c, add]) => make3('ledger', `${c}<b>${add}</b>`)), make3('ledger')],
+  scanbar: make3('scanbar', '<span>Rows scanned</span><div class="ptrack"><i></i></div><span class="pv"></span>'),
+  comb:      make3('varrow down'),
+  combLabel: make3('tagline right', 'Combine'),
+  gstate: make3('state global', '<div class="tg">global · finished</div><div class="st">SUM state</div><div class="sv">126989.25</div><div class="sc">all 10,000 rows</div>'),
+  resArrow: make3('arrow gold'),
+  resLabel: make3('tagline', 'emits 1 row'),
+  resFrame: make3('cframe', chunkHead('1 row')),
+  resBox:   make3('vbox wide', '<div class="vt">Vector</div><div class="vh">revenue</div>'),
+  resIdx:   make3('idx', '0'),
+  resCell:  make3('cell vcell col-tint', '126989.25'),
+  resTag:   make3('tagline', 'Query result: <b>126989.25</b>'),
+};
+NEED.forEach((c, j) => [P.boxes[j], ...P.cells[j]].forEach((el) => el.style.setProperty('--c', COLS[c].color)));
+[P.selBox, ...P.selVals].forEach((el) => el.style.setProperty('--c', 'var(--teal)'));
+[P.prodBox, ...P.prod, ...P.ghosts].forEach((el) => el.style.setProperty('--c', 'var(--navy)'));
+[P.resBox, P.resCell].forEach((el) => el.style.setProperty('--c', 'var(--gold)'));
+
+const vis = (el, g, on, o = 1, d = 0) => place(el, { ...g, o: on ? o : 0, d });
+
+function setStateText(value, caption) {
+  if (P.state.querySelector('.sv').textContent === value && P.state.querySelector('.sc').textContent === caption) return;
+  P.state.querySelector('.sv').textContent = value;
+  P.state.querySelector('.sc').textContent = caption;
+  P.state.classList.add('flash');
+  setTimeout(() => P.state.classList.remove('flash'), 350);
+}
+
+// n is a layout key: 0 = roles intro, 1–14 = construction and execution, REST = between 12 and 13.
+const REST = 12.5;
+const PIPE_KEYS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, REST, 13, 14];
+
+function layoutPipes(n) {
+  const intro = n === 0, build = n >= 1 && n <= 5, run = n >= 6 && n <= 13, compact = n >= 9;
+  const dim = n >= 12 ? 0.35 : 1;
+  const visiting = { 2: 'agg', 3: 'proj', 4: 'scan' }[n];
+  const dx = n === 1 ? 330 : 0;
+  const shift = (g) => ({ ...g, x: g.x + dx });
+
+  // Roles intro: source, operator and sink, with one small DataChunk passing through.
+  P.roleToks.forEach((el, i) => vis(el, { x: ROLE_X[i], y: 110, w: 300, h: 90 }, intro));
+  P.roleDescs.forEach((el, i) => vis(el, { x: ROLE_X[i] - 20, y: 214, w: 340, h: 60 }, intro));
+  P.roleArrows.forEach((el, i) => vis(el, { x: ROLE_X[i] + 310, y: 153, w: 100, h: 4 }, intro));
+  vis(P.roleState, { x: 950, y: 310, w: 220, h: 120 }, intro);
+  vis(P.miniChunk, { ...chunkAt(0), y: 150 }, false);
+
+  // Construction view: SQL, operator tree, visit order and the two pipeline lanes.
+  P.sql.querySelectorAll('.sq').forEach((s) => s.classList.toggle('hl', s.dataset.op === visiting));
+  vis(P.sql, shift({ x: 24, y: 8, w: 500, h: 160 }), build);
+  OPS.forEach((k, i) => {
+    vis(P.tree[k], shift(TREE[k]), build);
+    vis(P.badges[i], { x: 16, y: TREE[k].y + 22, w: 36, h: 36 }, build && n >= i + 2);
+  });
+  P.lines.forEach((el, i) => vis(el, shift({ x: 280, y: TREE[OPS[i]].y + 80, w: 4, h: 46 }), build));
+  const v = TREE[visiting || 'agg'];
+  vis(P.visit, { x: v.x - 8, y: v.y - 8, w: v.w + 16, h: v.h + 16 }, !!visiting);
+
+  const lanesOn = build && n >= 2;
+  vis(P.outLane, n === 14 ? STRIP : OUT_LANE, lanesOn || n === 14);
+  vis(P.outLabel, n === 14 ? STRIP_LABEL : { x: 604, y: 6, w: 300, h: 30 }, lanesOn || n === 14);
+  vis(P.inLane, build ? IN_LANE : STRIP, lanesOn || run);
+  vis(P.inLabel, build ? { x: 604, y: 190, w: 300, h: 30 } : STRIP_LABEL, lanesOn || run);
+  vis(P.slots[0], slotAt(IN_LANE, 618, 190), lanesOn);
+  vis(P.slots[1], slotAt(IN_LANE, 834, 190), lanesOn);
+
+  const T = P.tokens;
+  vis(T.aggOut, n === 14 ? stripAt(230) : build && n >= 2 ? slotAt(OUT_LANE, 626, 260) : build ? TREE.agg : stripAt(623), lanesOn || n === 14);
+  vis(T.result, n >= 6 ? stripAt(1016) : slotAt(OUT_LANE, 970, 260), lanesOn || n === 14);
+  vis(T.aggIn, build && n >= 2 ? slotAt(IN_LANE, 1050, 190) : build ? TREE.agg : stripAt(1016), lanesOn || run);
+  vis(T.proj, build && n >= 3 ? slotAt(IN_LANE, 834, 190) : build ? TREE.proj : stripAt(623), (build && n >= 3) || run, n >= 11 ? 0.45 : 1);
+  vis(T.scan, build && n >= 4 ? slotAt(IN_LANE, 618, 190) : build ? TREE.scan : stripAt(230), (build && n >= 4) || run, n >= 10 ? 0.45 : 1);
+  T.scan.classList.toggle('active', n >= 6 && n <= 9);
+  T.proj.classList.toggle('active', n === 10);
+  T.aggIn.classList.toggle('active', n >= 11 && n <= 13);
+  T.aggOut.classList.toggle('active', n === 14);
+
+  vis(P.laneArrows[0], build ? { x: 811, y: IN_LANE.y + 58, w: 12, h: 4 } : { x: 478, y: 48, w: 130, h: 4 }, n === 5 || run);
+  vis(P.laneArrows[1], build ? { x: 1027, y: IN_LANE.y + 58, w: 12, h: 4 } : { x: 871, y: 48, w: 130, h: 4 }, n === 5 || run);
+  vis(P.laneArrows[2], n === 14 ? { x: 478, y: 48, w: 523, h: 4 } : { x: 892, y: OUT_LANE.y + 58, w: 64, h: 4 }, lanesOn || n === 14);
+  vis(P.twin, { x: 740, y: 132, w: 420, h: 120 }, n >= 2 && n <= 4, 1, n === 2 ? 700 : 0);
+  vis(P.twinLabel, { x: 880, y: 163, w: 250, h: 26 }, n >= 2 && n <= 4, 1, n === 2 ? 700 : 0);
+  vis(P.dep, { x: 1143, y: 168, w: 4, h: 50 }, n === 5);
+  vis(P.depLabel, { x: 880, y: 166, w: 254, h: 24 }, n === 5);
+  P.log.forEach((el, i) => vis(el, { x: 600, y: 374 + i * 52, w: 656, h: 44 }, build && n >= i + 2 && n <= 4));
+  P.order.forEach((el, i) => vis(el, { x: 600, y: 384 + i * 66, w: 656, h: 52 }, n === 5, 1, 200 + i * 300));
+
+  // Execution view: one example DataChunk followed through the input pipeline.
+  vis(P.fchip, { x: 250, y: 100, w: 200, h: 26 }, n >= 7 && n <= 9);
+  P.frame.querySelector('.pill').textContent = compact ? `${SEL.length} rows` : `${CHUNK_ROWS} rows`;
+  vis(P.frame, run ? { x: 300, y: 130, w: 438, h: compact ? 332 : 412 } : stripAt(230), run, dim);
+  NEED.forEach((_, j) => {
+    const bx = 316 + j * 210;
+    P.boxes[j].classList.toggle('focus', n === 7 && j === 0);
+    vis(P.boxes[j], run ? { x: bx, y: 186, w: 196, h: compact ? 260 : 340 } : { x: 240 + j * 110, y: 30, w: 100, h: 40 }, run, dim);
+    P.idx[j].forEach((el, i) => vis(el, { x: bx + 4, y: rowY(i), w: 38, h: 40 }, run && (!compact || i < SEL.length), dim));
+    P.cells[j].forEach((el, r) => {
+      const pass = SEL.includes(r);
+      el.classList.toggle('rejected', !pass && n >= 7);
+      const g = run ? { x: bx + 44, y: rowY(compact && pass ? SEL.indexOf(r) : r), w: 140, h: 40 } : { x: 240 + j * 110, y: 40, w: 100, h: 20 };
+      vis(el, g, run && (pass || !compact), dim, n === 6 ? 150 + r * 40 : compact && pass ? 350 : 0);
+    });
+  });
+  P.marks.forEach((el, r) => vis(el, { x: 262, y: rowY(r), w: 36, h: 40 }, n === 7 || n === 8, 1, n === 7 ? 300 + r * 120 : 0));
+
+  const selOn = run && n >= 8;
+  vis(P.selBox, { x: 40, y: 186, w: 196, h: 260 }, selOn, dim);
+  P.selIdx.forEach((el, i) => vis(el, { x: 44, y: rowY(i), w: 38, h: 40 }, selOn, dim, n === 8 ? 300 : 0));
+  P.selVals.forEach((el, i) => vis(el, selOn ? { x: 84, y: rowY(i), w: 140, h: 40 } : { x: 320, y: rowY(SEL[i]), w: 38, h: 40 }, selOn, dim, n === 8 ? 300 + i * 150 : 0));
+  vis(P.selCount, { x: 40, y: 456, w: 196, h: 30 }, selOn, dim, n === 8 ? 900 : 0);
+  P.real.innerHTML = n <= 7 ? 'Real chunk in our trace: <b>2,048</b> rows'
+    : n === 8 ? 'Real chunk: <b>2,048</b> candidates → <b>1,638</b> selected' : 'Real chunk: <b>1,638</b> rows';
+  vis(P.real, { x: 300, y: compact ? 472 : 552, w: 438, h: 30 }, n >= 6 && n <= 9);
+
+  const prodOn = run && n >= 10;
+  vis(P.prodFrame, { x: 760, y: 130, w: 270, h: 332 }, prodOn, dim);
+  vis(P.prodBox, { x: 776, y: 186, w: 236, h: 260 }, prodOn, dim);
+  P.prodIdx.forEach((el, i) => vis(el, { x: 780, y: rowY(i), w: 38, h: 40 }, prodOn, dim));
+  P.prod.forEach((el, i) => vis(el, prodOn ? { x: 820, y: rowY(i), w: 180, h: 40 } : { x: 360, y: rowY(i), w: 140, h: 40 }, prodOn, dim, n === 10 ? 250 + i * 150 : 0));
+  vis(P.prodTag, { x: 760, y: 472, w: 270, h: 30 }, n === 10 || n === 11);
+
+  // Aggregate: intermediate local state, combine into global state, then the 1-row result.
+  vis(P.state, { x: 1050, y: 130, w: 206, h: 170 }, n >= 11 && n <= 13);
+  if (n === 11) setStateText('51.00', 'after rows 0–5');
+  else if (n === 12) setStateText('225.00', 'after rows 0–17');
+  else if (n === REST || n === 13) setStateText('…', 'after the last chunk');
+  P.ghosts.forEach((el) => vis(el, { x: 1105, y: 195, w: 96, h: 30 }, false));
+  P.ledger[3].innerHTML = n === REST ? 'Rows 18–9,999<b>+ …</b>' : '… until the scan ends';
+  P.ledger.forEach((el, i) => vis(el, { x: 1050, y: 316 + i * 44, w: 206, h: 38 }, n === 12 || n === REST, 1, n === 12 ? 200 + i * 850 : 0));
+  const scanned = n >= REST ? 10000 : 18;
+  P.scanbar.querySelector('i').style.width = `${(scanned / 10000) * 100}%`;
+  P.scanbar.querySelector('.pv').textContent = `${scanned.toLocaleString('en-US')} of 10,000`;
+  vis(P.scanbar, { x: 40, y: 512, w: 990, h: 40 }, n >= 12 && n <= 13);
+  vis(P.comb, { x: 1151, y: 308, w: 4, h: 42 }, n === 13, 1, 300);
+  vis(P.combLabel, { x: 1020, y: 314, w: 120, h: 30 }, n === 13, 1, 300);
+  vis(P.gstate, n === 14 ? { x: 322, y: 200, w: 206, h: 170 } : { x: 1050, y: 362, w: 206, h: 170 }, n >= 13, 1, n === 13 ? 600 : 0);
+  vis(P.resArrow, { x: 548, y: 283, w: 122, h: 4 }, n === 14, 1, 500);
+  vis(P.resLabel, { x: 539, y: 246, w: 140, h: 28 }, n === 14, 1, 500);
+  vis(P.resFrame, { x: 690, y: 180, w: 268, h: 212 }, n === 14, 1, 700);
+  vis(P.resBox, { x: 706, y: 236, w: 236, h: 140 }, n === 14, 1, 800);
+  vis(P.resIdx, { x: 710, y: 324, w: 38, h: 40 }, n === 14, 1, 900);
+  vis(P.resCell, { x: 750, y: 324, w: 180, h: 40 }, n === 14, 1, 900);
+  vis(P.resTag, { x: 690, y: 406, w: 268, h: 40 }, n === 14, 1, 1200);
+}
+
+function snap(els, fn) {
+  els.forEach((el) => { el.style.transition = 'none'; });
+  fn();
+  void stage3.offsetWidth;
+  els.forEach((el) => { el.style.transition = ''; });
+}
+
+function playRoles() {
+  const chunk = P.miniChunk, toks = P.roleToks;
+  const at = (i) => { toks.forEach((t, k) => t.classList.toggle('active', k === i)); };
+  at(-1);
+  snap([chunk], () => { chunk.classList.remove('proj'); place(chunk, { ...chunkAt(0), y: 150, o: 0 }); });
+  timers.push(setTimeout(() => { at(0); place(chunk, chunkAt(0)); }, 400));
+  timers.push(setTimeout(() => { at(1); place(chunk, chunkAt(1)); }, 1600));
+  timers.push(setTimeout(() => chunk.classList.add('proj'), 2500));
+  timers.push(setTimeout(() => { at(2); place(chunk, chunkAt(2)); }, 3300));
+  timers.push(setTimeout(() => {
+    place(chunk, { x: 1035, y: 345, w: 50, h: 50, o: 0 });
+    P.roleState.classList.add('flash');
+  }, 4300));
+  timers.push(setTimeout(() => P.roleState.classList.remove('flash'), 4900));
+}
+
+function renderPipes(step, prevStep) {
+  const n = PIPE_KEYS[step - 1], prev = prevStep === 0 ? -1 : PIPE_KEYS[prevStep - 1];
+  if (prev === -1) instant(stage3, () => layoutPipes(n === 14 ? 13 : n));
+  layoutPipes(n);
+  if (n !== 0) P.roleToks.forEach((t) => t.classList.remove('active'));
+  P.roleState.classList.remove('flash');
+  if (n === 0) playRoles();
+  if (n === 11 && prev === 10) {
+    setStateText('0.00', 'empty');
+    snap(P.ghosts, () => P.ghosts.forEach((el, i) => place(el, { x: 820, y: rowY(i), w: 180, h: 40 })));
+    P.ghosts.forEach((el, i) => place(el, { x: 1105, y: 195, w: 96, h: 30, d: 150 + i * 120 }));
+    timers.push(setTimeout(() => {
+      P.ghosts.forEach((el) => place(el, { x: 1105, y: 195, w: 96, h: 30, o: 0 }));
+      setStateText('51.00', 'after rows 0–5');
+    }, 1300));
+  } else if (n === REST && prev === 12) {
+    const pv = P.scanbar.querySelector('.pv');
+    pv.textContent = '18 of 10,000';
+    timers.push(setTimeout(() => { pv.textContent = '10,000 of 10,000'; }, 1600));
+  } else if (n === 12 && prev === 11) {
+    setStateText('51.00', 'after rows 0–5');
+    LEDGER.slice(1).forEach(([rows, , total], i) =>
+      timers.push(setTimeout(() => setStateText(total, `after rows 0–${rows.split('–')[1]}`), 200 + (i + 1) * 850 + 300)));
+  }
+}
+
+/* ---------- navigation ---------- */
+const SECTIONS = [
+  { name: 'Storage',    stage: stage,  steps: STEPS,       render: renderStorage },
+  { name: 'DataChunks', stage: stage2, steps: CHUNK_STEPS, render: renderChunks },
+  { name: 'Pipelines',  stage: stage3, steps: PIPE_STEPS,  render: renderPipes },
+  { name: 'SIMD' },
+  { name: 'Benchmarks' },
+];
+let section = 0, step = 1, timers = [];
+const $ = (id) => document.getElementById(id);
+const stepCount = () => SECTIONS[section].steps?.length ?? 1;
+
+const tabs = $('tabs');
+SECTIONS.forEach((sec, i) => {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tab';
+  b.innerHTML = `<b>${i + 1}</b>${sec.name}` + (sec.steps ? '' : '<small>soon</small>');
+  b.addEventListener('click', () => { if (i !== section) showSection(i, 1); });
+  tabs.appendChild(b);
+});
+
+function setText(id, text) {
+  const el = document.getElementById(id);
+  if (el.dataset.want === text) return;
+  el.dataset.want = text;
+  if (!el.textContent) { el.textContent = text; return; }
+  el.classList.add('out');
+  clearTimeout(el.swapTimer);
+  el.swapTimer = setTimeout(() => { el.textContent = el.dataset.want; el.classList.remove('out'); }, 200);
+}
+
+function stopTimers() {
+  timers.forEach(clearTimeout);
+  timers = [];
+}
+
+function go(n, replay = false) {
+  const sec = SECTIONS[section];
+  const prev = replay ? 0 : step;
+  step = Math.max(1, Math.min(sec.steps.length, n));
+  stopTimers();
+  sec.render(step, prev);
+
+  const s = sec.steps[step - 1];
+  setText('title', s.title);
+  setText('sub', s.sub);
+  $('ptext').innerHTML = `<span>Step ${step} of ${sec.steps.length}</span>— ${s.tab}`;
+  [...$('pbar').children].forEach((d, i) => d.classList.toggle('on', i < step));
+  updateControls();
+}
+
+function showSection(i, sectionStep) {
+  const entering = i !== section;
+  section = i;
+  stopTimers();
+  const sec = SECTIONS[i];
+  [...tabs.children].forEach((t, k) => {
+    t.classList.toggle('current', k === i);
+    if (k === i) t.setAttribute('aria-current', 'page');
+    else t.removeAttribute('aria-current');
+  });
+  $('section').textContent = `Section ${i + 1} · ${sec.name}`;
+
+  document.querySelectorAll('.stage').forEach((st) => { st.style.visibility = st === sec.stage ? 'visible' : 'hidden'; });
+  $('placeholder').hidden = !!sec.steps;
+  $('progress').style.visibility = sec.steps ? 'visible' : 'hidden';
+
+  if (sec.steps) {
+    if (entering) $('pbar').innerHTML = sec.steps.map(() => '<i></i>').join('');
+    if (entering || sectionStep !== step) go(sectionStep, entering);
+    return;
+  }
+  step = 1;
+  $('phName').textContent = sec.name;
+  setText('title', sec.name);
+  setText('sub', 'Placeholder · this demo is coming next');
+  updateControls();
+}
+
+function updateControls() {
+  const back = $('back'), next = $('next');
+  const atLastStep = step === stepCount();
+  const prevSection = SECTIONS[section - 1], nextSection = SECTIONS[section + 1];
+
+  back.disabled = section === 0 && step === 1;
+  back.textContent = step === 1 ? `← ${prevSection?.name || 'Back'}` : '← Back';
+  next.disabled = atLastStep && !nextSection;
+  next.textContent = !atLastStep ? 'Next →' : nextSection ? `Next section: ${nextSection.name} →` : 'End of demo';
+}
+
+function goNext() {
+  if (step < stepCount()) go(step + 1);
+  else if (section < SECTIONS.length - 1) showSection(section + 1, 1);
+}
+
+function goBack() {
+  if (step > 1) go(step - 1);
+  else if (section > 0) showSection(section - 1, SECTIONS[section - 1].steps?.length ?? 1);
+}
+
+$('back').addEventListener('click', goBack);
+$('next').addEventListener('click', goNext);
+document.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goNext(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goBack(); }
+});
+
+function fit() {
+  const wrap = document.getElementById('wrap');
+  const s = Math.min(wrap.clientWidth / 1280, wrap.clientHeight / 600);
+  document.querySelectorAll('.stage').forEach((st) => { st.style.transform = `translate(-50%, -50%) scale(${s})`; });
+}
+new ResizeObserver(fit).observe(document.getElementById('wrap'));
+
+document.querySelectorAll('.el').forEach((el) => { el.style.transition = 'none'; });
+CLAYOUTS.pre();
+layoutPipes(0);
+section = -1;
+showSection(0, 1);
+fit();
+requestAnimationFrame(() => requestAnimationFrame(() => {
+  document.querySelectorAll('.el').forEach((el) => { el.style.transition = ''; });
+}));
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+# Storage layout used by presentation/duckdb-vectorized-demo.html (Stage 1)
+# DuckDB commit: 87d96b7773a10356b11cc15c352125acdc58a9ce
+# Generated with: bash dataset/generate.sh 300000 /tmp/cafe-300k.duckdb; then CHECKPOINT;
+
+┌──────────────┐
+│ count_star() │
+│    int64     │
+├──────────────┤
+│       300000 │
+└──────────────┘
+┌──────────────┬─────────────┬────────────┬──────────────┬───────┬────────┬─────────────┬──────────┬──────────────┬──────────────────────┐
+│ row_group_id │ column_name │ segment_id │ segment_type │ start │ count  │ compression │ block_id │ block_offset │ additional_block_ids │
+│    int64     │   varchar   │   int64    │   varchar    │ int64 │ int64  │   varchar   │  int64   │    int64     │       int64[]        │
+├──────────────┼─────────────┼────────────┼──────────────┼───────┼────────┼─────────────┼──────────┼──────────────┼──────────────────────┤
+│            0 │ sale_id     │          0 │ BIGINT       │     0 │ 122880 │ BitPacking  │        0 │            0 │ []                   │
+│            0 │ sale_id     │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            0 │ item        │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            0 │ item        │          0 │ VARCHAR      │     0 │ 122880 │ DICT_FSST   │        0 │         2968 │ []                   │
+│            0 │ quantity    │          0 │ INTEGER      │     0 │ 122880 │ BitPacking  │        0 │       115688 │ []                   │
+│            0 │ quantity    │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            0 │ unit_price  │          0 │ DECIMAL(8,2) │     0 │ 122880 │ BitPacking  │        1 │        20784 │ []                   │
+│            0 │ unit_price  │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            1 │ sale_id     │          0 │ BIGINT       │     0 │ 122880 │ BitPacking  │        0 │         1208 │ []                   │
+│            1 │ sale_id     │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            1 │ item        │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            1 │ item        │          0 │ VARCHAR      │     0 │ 122880 │ DICT_FSST   │        0 │        49120 │ []                   │
+│            1 │ quantity    │          0 │ INTEGER      │     0 │ 122880 │ BitPacking  │        0 │       162736 │ []                   │
+│            1 │ quantity    │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            1 │ unit_price  │          0 │ DECIMAL(8,2) │     0 │ 122880 │ BitPacking  │        2 │            0 │ []                   │
+│            1 │ unit_price  │          0 │ VALIDITY     │     0 │ 122880 │ Constant    │       -1 │            0 │ []                   │
+│            2 │ sale_id     │          0 │ BIGINT       │     0 │  54240 │ BitPacking  │        0 │         2416 │ []                   │
+│            2 │ sale_id     │          0 │ VALIDITY     │     0 │  54240 │ Constant    │       -1 │            0 │ []                   │
+│            2 │ item        │          0 │ VALIDITY     │     0 │  54240 │ Constant    │       -1 │            0 │ []                   │
+│            2 │ item        │          0 │ VARCHAR      │     0 │  54240 │ DICT_FSST   │        0 │        95272 │ []                   │
+│            2 │ quantity    │          0 │ INTEGER      │     0 │  54240 │ BitPacking  │        1 │            0 │ []                   │
+│            2 │ quantity    │          0 │ VALIDITY     │     0 │  54240 │ Constant    │       -1 │            0 │ []                   │
+│            2 │ unit_price  │          0 │ DECIMAL(8,2) │     0 │  54240 │ BitPacking  │        1 │       175352 │ []                   │
+│            2 │ unit_price  │          0 │ VALIDITY     │     0 │  54240 │ Constant    │       -1 │            0 │ []                   │
+└──────────────┴─────────────┴────────────┴──────────────┴───────┴────────┴─────────────┴──────────┴──────────────┴──────────────────────┘
+  24 rows                                                                                                                     10 columns
+┌──────────────┬─────────────┬──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│ row_group_id │ column_name │                                                                                  stats                                                                                   │
+│    int64     │   varchar   │                                                                                 variant                                                                                  │
+├──────────────┼─────────────┼──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│            0 │ sale_id     │ {'has_no_null': true, 'has_null': false, 'max': 122879, 'min': 0}                                                                                                        │
+│            0 │ item        │ {'has_no_null': true, 'has_null': false, 'has_unicode': false, 'max': Tea, 'max_string_length': 8, 'min': Coffee, 'min_string_length': 3, 'total_string_length': 684618} │
+│            0 │ quantity    │ {'has_no_null': true, 'has_null': false, 'max': 5, 'min': 1}                                                                                                             │
+│            0 │ unit_price  │ {'has_no_null': true, 'has_null': false, 'max': 8.75, 'min': 2.50}                                                                                                       │
+│            1 │ sale_id     │ {'has_no_null': true, 'has_null': false, 'max': 245759, 'min': 122880}                                                                                                   │
+│            1 │ item        │ {'has_no_null': true, 'has_null': false, 'has_unicode': false, 'max': Tea, 'max_string_length': 8, 'min': Coffee, 'min_string_length': 3, 'total_string_length': 684614} │
+│            1 │ quantity    │ {'has_no_null': true, 'has_null': false, 'max': 5, 'min': 1}                                                                                                             │
+│            1 │ unit_price  │ {'has_no_null': true, 'has_null': false, 'max': 8.75, 'min': 2.50}                                                                                                       │
+│            2 │ sale_id     │ {'has_no_null': true, 'has_null': false, 'max': 299999, 'min': 245760}                                                                                                   │
+│            2 │ item        │ {'has_no_null': true, 'has_null': false, 'has_unicode': false, 'max': Tea, 'max_string_length': 8, 'min': Coffee, 'min_string_length': 3, 'total_string_length': 302197} │
+│            2 │ quantity    │ {'has_no_null': true, 'has_null': false, 'max': 5, 'min': 1}                                                                                                             │
+│            2 │ unit_price  │ {'has_no_null': true, 'has_null': false, 'max': 8.75, 'min': 2.50}                                                                                                       │
+└──────────────┴─────────────┴──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+  12 rows                                                                                                                                                                                     3 columns
+┌────────┬─────────┬──────────┬──────────┬──────────────┐
+│ rowid  │ sale_id │   item   │ quantity │  unit_price  │
+│ int64  │  int64  │ varchar  │  int32   │ decimal(8,2) │
+├────────┼─────────┼──────────┼──────────┼──────────────┤
+│      0 │       0 │ Coffee   │        1 │         3.00 │
+│      1 │       1 │ Muffin   │        4 │         4.25 │
+│      2 │       2 │ Juice    │        2 │         4.50 │
+│ 122880 │  122880 │ Juice    │        1 │         4.50 │
+│ 122881 │  122881 │ Tea      │        4 │         3.50 │
+│ 122882 │  122882 │ Cookie   │        2 │         2.50 │
+│ 245760 │  245760 │ Cookie   │        1 │         2.50 │
+│ 245761 │  245761 │ Latte    │        4 │         5.25 │
+│ 245762 │  245762 │ Sandwich │        2 │         8.75 │
+└────────┴─────────┴──────────┴──────────┴──────────────┘
+┌───────────────┬───────────────┬────────────┬──────────────┬─────────────┬─────────────┬──────────┬──────────────┬──────────────┐
+│ database_name │ database_size │ block_size │ total_blocks │ used_blocks │ free_blocks │ wal_size │ memory_usage │ memory_limit │
+│    varchar    │    varchar    │   int64    │    int64     │    int64    │    int64    │ varchar  │   varchar    │   varchar    │
+├───────────────┼───────────────┼────────────┼──────────────┼─────────────┼─────────────┼──────────┼──────────────┼──────────────┤
+│ cafe-300k     │ 1.0 MiB       │     262144 │            4 │           4 │           0 │ 0 bytes  │ 1.0 MiB      │ 12.7 GiB     │
+└───────────────┴───────────────┴────────────┴──────────────┴─────────────┴─────────────┴──────────┴──────────────┴──────────────┘
