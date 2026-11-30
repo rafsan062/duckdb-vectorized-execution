@@ -291,6 +291,71 @@
   .pbar i { flex: 1; height: .4rem; border-radius: 3px; background: var(--line); transition: background-color .3s; }
   .pbar i.on { background: var(--gold); }
 
+  /* Implementation side panel */
+  body { display: flex; }
+  .app { flex: 1; min-width: 0; }
+  .implbtn {
+    flex: none; align-self: center; margin-left: -.5rem; padding: .45rem .9rem; border: 2px solid var(--navy); border-radius: 10px;
+    background: #fff; font-weight: 700; font-size: .9rem; white-space: nowrap;
+  }
+  .implbtn span { font-family: var(--mono); color: var(--teal); }
+  .implbtn.on { background: var(--navy); color: #fff; }
+  .implbtn.on span { color: var(--gold); }
+  body.impl-open .kicker, body.impl-open .tab small { display: none; }
+  body.impl-open .tabs { min-width: 0; }
+  body.impl-open .tab { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .impl {
+    flex: none; display: flex; flex-direction: column; width: clamp(24rem, 36vw, 46rem); height: 100vh; padding: 1.1rem 1.4rem .8rem;
+    border-left: 2px solid var(--line); background: #fafbfc; font-size: .8rem; line-height: 1.4;
+  }
+  #implBody { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; }
+  #implBody > * { flex: none; }
+  .impl-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: .8rem; }
+  .impl-kicker { font-family: var(--mono); font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+  .impl-close { width: 2rem; height: 2rem; border: 0; border-radius: 8px; background: none; font-size: 1.3rem; line-height: 1; color: var(--muted); }
+  .impl-close:hover { background: var(--panel); color: var(--navy); }
+  .impl-fn { margin: 0; font-family: var(--mono); font-size: 1.02rem; }
+  .impl-file {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; margin: .35rem 0 .8rem;
+    font-family: var(--mono); font-size: .7rem; color: var(--muted); text-decoration: none;
+  }
+  .impl-file span { padding: .05rem .45rem; border-radius: 6px; background: var(--panel); color: var(--navy); font-weight: 600; }
+  .impl-file .impl-path { flex-basis: 100%; min-width: 0; padding: 0; background: none; color: inherit; font-weight: 400; overflow-wrap: anywhere; }
+  .impl-file b {
+    padding: .1rem .4rem; border-radius: 5px; background: #fdf3d6; box-shadow: inset 0 -2px 0 var(--gold);
+    color: var(--navy); font-size: .85rem; font-weight: 700;
+  }
+  .impl-file i { font-style: normal; color: var(--teal); font-weight: 600; }
+  .impl-file:hover i { text-decoration: underline; }
+  #implBody > .code {
+    position: relative; flex: 0 1 auto; min-height: 9rem; overflow-y: auto; padding: .5rem 0; border: 1.5px solid var(--line); border-radius: 10px;
+    background: #fff; font-family: var(--mono); font-size: .66rem; line-height: 1.5;
+  }
+  .crow { display: grid; grid-template-columns: 3.4em 1fr auto; align-items: start; border-left: 4px solid transparent; transition: background-color .3s, border-color .3s; }
+  .crow .ln { padding-right: .8em; text-align: right; color: #9aa5b1; user-select: none; }
+  .crow .cx { white-space: pre-wrap; overflow-wrap: anywhere; padding-right: .6em; }
+  .crow.hl { border-left-color: var(--gold); background: #fdf3d6; }
+  .crow.hl .ln { color: #a77f12; font-weight: 700; }
+  .crow.gap { color: #9aa5b1; font-style: italic; }
+  .ctag {
+    align-self: center; margin-right: .6em; padding: 0 .45em; border-radius: 5px; background: var(--teal); color: #fff;
+    font-family: var(--sans); font-size: .62rem; font-weight: 700; letter-spacing: .03em; white-space: nowrap;
+  }
+  .c-kw { color: var(--teal); font-weight: 700; }
+  .c-fn { color: var(--navy); font-weight: 700; }
+  .c-com { color: #8593a3; font-style: italic; }
+  .c-str { color: #a77f12; }
+  .impl code { font-family: var(--mono); font-size: .92em; padding: 0 .2em; border-radius: 4px; background: var(--panel); }
+  .impl-now { margin-top: .9rem; padding: .6rem .8rem; border-left: 4px solid var(--gold); border-radius: 0 8px 8px 0; background: #fff8e6; }
+  .impl-now b, .impl-explain dt { display: block; margin-bottom: .15rem; font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; text-transform: uppercase; color: #a77f12; }
+  .impl-explain { margin: .9rem 0 0; }
+  .impl-explain dt { color: var(--teal); }
+  .impl-explain dd { margin: 0 0 .7rem; }
+  .impl-trace { padding-top: .6rem; border-top: 1px solid var(--line); font-size: .74rem; color: var(--muted); }
+  .impl-trace b { color: var(--navy); }
+  .impl-none { color: var(--muted); }
+  .impl-foot { flex: none; margin: .6rem 0 0; font-size: .66rem; color: #9aa5b1; }
+
   [hidden] { display: none !important; }
 
   /* Placeholder for upcoming sections */
@@ -311,6 +376,7 @@
   <nav class="top" aria-label="Demo sections">
     <div class="kicker">DuckDB · Vectorized</div>
     <div class="tabs" id="tabs"></div>
+    <button class="implbtn" id="implBtn" type="button" aria-expanded="false" aria-controls="impl" title="Show the DuckDB source for this step (I)"><span>&lt;/&gt;</span> View implementation</button>
   </nav>
 
   <header class="head">
@@ -341,6 +407,15 @@
     <button class="btn primary" id="next" type="button">Next →</button>
   </div>
 </div>
+
+<aside class="impl" id="impl" aria-label="DuckDB implementation for this step" hidden>
+  <div class="impl-top">
+    <div class="impl-kicker">Implementation · DuckDB @ 87d96b7</div>
+    <button class="impl-close" id="implClose" type="button" aria-label="Close implementation panel">×</button>
+  </div>
+  <div id="implBody"></div>
+  <p class="impl-foot">Excerpts are copied from DuckDB commit 87d96b7; line numbers match that commit, and ⋮ marks omitted lines. The animation is an illustration, not a debugger trace.</p>
+</aside>
 
 <script>
 const STEPS = [
@@ -783,7 +858,7 @@ const TREE = { agg: { x: 64, y: 194, w: 436, h: 80 }, proj: { x: 64, y: 320, w: 
 const OUT_LANE = { x: 600, y: 40, w: 656, h: 120 }, IN_LANE = { x: 600, y: 224, w: 656, h: 120 };
 const STRIP = { x: 24, y: 4, w: 1232, h: 92 }, STRIP_LABEL = { x: 44, y: 34, w: 170, h: 30 };
 const slotAt = (lane, x, w) => ({ x, y: lane.y + 28, w, h: 64 });
-const stripAt = (x) => ({ x, y: 16, w: 240, h: 68 });
+const stripAt = (x) => ({ x, y: 16, w: 224, h: 68 });
 const rowY = (i) => 274 + i * 40;
 const tok = (name, role) => `<b>${name}</b><small>${role}</small>`;
 const ROLES = [
@@ -931,9 +1006,9 @@ function layoutPipes(n) {
   T.aggIn.classList.toggle('active', n >= 11 && n <= 13);
   T.aggOut.classList.toggle('active', n === 14);
 
-  vis(P.laneArrows[0], build ? { x: 811, y: IN_LANE.y + 58, w: 12, h: 4 } : { x: 478, y: 48, w: 130, h: 4 }, n === 5 || run);
-  vis(P.laneArrows[1], build ? { x: 1027, y: IN_LANE.y + 58, w: 12, h: 4 } : { x: 871, y: 48, w: 130, h: 4 }, n === 5 || run);
-  vis(P.laneArrows[2], n === 14 ? { x: 478, y: 48, w: 523, h: 4 } : { x: 892, y: OUT_LANE.y + 58, w: 64, h: 4 }, lanesOn || n === 14);
+  vis(P.laneArrows[0], build ? { x: 811, y: IN_LANE.y + 58, w: 12, h: 4 } : { x: 470, y: 48, w: 138, h: 4 }, n === 5 || run);
+  vis(P.laneArrows[1], build ? { x: 1027, y: IN_LANE.y + 58, w: 12, h: 4 } : { x: 863, y: 48, w: 138, h: 4 }, n === 5 || run);
+  vis(P.laneArrows[2], n === 14 ? { x: 470, y: 48, w: 531, h: 4 } : { x: 892, y: OUT_LANE.y + 58, w: 64, h: 4 }, lanesOn || n === 14);
   vis(P.twin, { x: 740, y: 132, w: 420, h: 120 }, n >= 2 && n <= 4, 1, n === 2 ? 700 : 0);
   vis(P.twinLabel, { x: 880, y: 163, w: 250, h: 26 }, n >= 2 && n <= 4, 1, n === 2 ? 700 : 0);
   vis(P.dep, { x: 1143, y: 168, w: 4, h: 50 }, n === 5);
@@ -942,7 +1017,7 @@ function layoutPipes(n) {
   P.order.forEach((el, i) => vis(el, { x: 600, y: 384 + i * 66, w: 656, h: 52 }, n === 5, 1, 200 + i * 300));
 
   // Execution view: one example DataChunk followed through the input pipeline.
-  vis(P.fchip, { x: 250, y: 100, w: 200, h: 26 }, n >= 7 && n <= 9);
+  vis(P.fchip, { x: 242, y: 100, w: 200, h: 26 }, n >= 7 && n <= 9);
   P.frame.querySelector('.pill').textContent = compact ? `${SEL.length} rows` : `${CHUNK_ROWS} rows`;
   vis(P.frame, run ? { x: 300, y: 130, w: 438, h: compact ? 332 : 412 } : stripAt(230), run, dim);
   NEED.forEach((_, j) => {
@@ -1048,6 +1123,441 @@ function renderPipes(step, prevStep) {
   }
 }
 
+/* ---------- Implementation panel: DuckDB source for the current step ---------- */
+// Generated from DuckDB @ 87d96b7 (exact lines; gaps mark omitted lines).
+const IMPL_SRC = {
+  executor: {
+    title: "PipelineExecutor: fetch → execute → sink",
+    file: "src/parallel/pipeline_executor.cpp",
+    lines: '383–598',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/parallel/pipeline_executor.cpp#L383-L598',
+    rows: [
+      [383, "  // \"Regular\" path: fetch a chunk from the source and push it through the pipeline"],
+      [384, "  source_chunk.Reset();"],
+      [385, "  source_result = FetchFromSource(source_chunk);"],
+      ["gap", "same loop"],
+      [415, "result = ExecutePushInternal(source_chunk, chunk_budget);"],
+      ["gap", "in ExecutePushInternal"],
+      [582, "    // Execute and put the result into 'final_chunk'"],
+      [583, "    result = Execute(input, final_chunk, initial_idx);"],
+      ["gap", ""],
+      [591, "auto &sink_chunk = final_chunk;"],
+      [592, "if (sink_chunk.size() > 0) {"],
+      ["gap", ""],
+      [598, "  auto sink_result = Sink(sink_chunk, sink_input);"],
+    ],
+  },
+  build: {
+    title: "PhysicalOperator::BuildPipelines",
+    file: "src/execution/physical_operator.cpp",
+    lines: '245–275',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/execution/physical_operator.cpp#L245-L275',
+    rows: [
+      [245, "void PhysicalOperator::BuildPipelines(Pipeline &current, MetaPipeline &meta_pipeline) {"],
+      ["gap", ""],
+      [249, "  if (!IsSink() && children.empty()) {"],
+      [250, "    // Operator is a source."],
+      [251, "    state.SetPipelineSource(current, *this);"],
+      [252, "    return;"],
+      [253, "  }"],
+      ["gap", "single-child check"],
+      [259, "  if (IsSink()) {"],
+      [260, "    // Operator is a sink."],
+      [261, "    sink_state.reset();"],
+      [262, ""],
+      [263, "    // It becomes the data source of the current pipeline."],
+      [264, "    state.SetPipelineSource(current, *this);"],
+      [265, ""],
+      [266, "    // Create a new pipeline starting at the child."],
+      [267, "    auto &child_meta_pipeline = meta_pipeline.CreateChildMetaPipeline(current, *this);"],
+      [268, "    child_meta_pipeline.Build(children[0].get());"],
+      [269, "    return;"],
+      [270, "  }"],
+      [271, ""],
+      [272, "  // Recurse into the child."],
+      [273, "  state.AddPipelineOperator(current, *this);"],
+      [274, "  children[0].get().BuildPipelines(current, meta_pipeline);"],
+      [275, "}"],
+    ],
+  },
+  scanfn: {
+    title: "TableScanFunction::GetFunction",
+    file: "src/function/table/table_scan.cpp",
+    lines: '1366–1383',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/function/table/table_scan.cpp#L1366-L1383',
+    rows: [
+      [1366, "TableFunction TableScanFunction::GetFunction() {"],
+      [1367, "  TableFunction scan_function(\"seq_scan\", {}, TableScanFunc);"],
+      [1368, "  scan_function.init_local = TableScanInitLocal;"],
+      [1369, "  scan_function.init_global = TableScanInitGlobal;"],
+      ["gap", ""],
+      [1381, "  scan_function.projection_pushdown = true;"],
+      [1382, "  scan_function.filter_pushdown = true;"],
+      [1383, "  scan_function.filter_prune = true;"],
+    ],
+  },
+  datachunk: {
+    title: "class DataChunk",
+    file: "src/include/duckdb/common/types/data_chunk.hpp",
+    lines: '28–59',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/include/duckdb/common/types/data_chunk.hpp#L28-L59',
+    rows: [
+      [28, "    The data chunk class is the intermediate representation used by the"],
+      [29, "   execution engine of DuckDB. It effectively represents a subset of a relation."],
+      [30, "   It holds a set of vectors that all have the same length."],
+      ["gap", ""],
+      [44, "class DataChunk {"],
+      [45, "public:"],
+      ["gap", ""],
+      [50, "  //! The vectors owned by the DataChunk."],
+      [51, "  vector<Vector> data;"],
+      ["gap", ""],
+      [54, "  inline idx_t size() const {"],
+      [55, "    if (count.IsValid()) {"],
+      [56, "      return count.GetIndex();"],
+      [57, "    }"],
+      [58, "    return DeriveSize();"],
+      [59, "  }"],
+    ],
+  },
+  vectorsize: {
+    title: "STANDARD_VECTOR_SIZE",
+    file: "src/include/duckdb/common/vector_size.hpp",
+    lines: '15–21',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/include/duckdb/common/vector_size.hpp#L15-L21',
+    rows: [
+      [15, "//! The default standard vector size"],
+      [16, "#define DEFAULT_STANDARD_VECTOR_SIZE 2048U"],
+      [17, ""],
+      [18, "//! The vector size used in the execution engine"],
+      [19, "#ifndef STANDARD_VECTOR_SIZE"],
+      [20, "#define STANDARD_VECTOR_SIZE DEFAULT_STANDARD_VECTOR_SIZE"],
+      [21, "#endif"],
+    ],
+  },
+  scan: {
+    title: "PhysicalTableScan::GetDataInternal",
+    file: "src/execution/operator/scan/physical_table_scan.cpp",
+    lines: '166–186',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/execution/operator/scan/physical_table_scan.cpp#L166-L186',
+    rows: [
+      [166, "SourceResultType PhysicalTableScan::GetDataInternal(ExecutionContext &context, DataChunk &chunk,"],
+      [167, "                                                    OperatorSourceInput &input) const {"],
+      ["gap", ""],
+      [185, "    // Actually call the function"],
+      [186, "    function.function(context.client, data, chunk);"],
+    ],
+  },
+  rowgroup: {
+    title: "RowGroup: filtered scan of one vector",
+    file: "src/storage/table/row_group.cpp",
+    lines: '1050–1098',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/storage/table/row_group.cpp#L1050-L1098',
+    rows: [
+      [1050, "      auto &col_data = GetColumn(column_idx);"],
+      [1051, "      col_data.Filter(transaction, state.vector_index, state.column_scans[scan_idx], result_vector, sel,"],
+      [1052, "                      approved_tuple_count, filter.filter, table_filter_state);"],
+      ["gap", "for each returned filter column"],
+      [1078, "      result.data[table_filter.scan_column_index].Slice(sel, approved_tuple_count);"],
+      ["gap", "for each remaining column"],
+      [1087, "    auto &column = column_ids[i];"],
+      [1088, "    auto &col_data = GetColumn(column);"],
+      [1089, "    state.column_scans[i].update_scan_type = options.update_type;"],
+      [1090, "    col_data.Select(transaction, state.vector_index, state.column_scans[i], result.data[i], sel,"],
+      [1091, "                    approved_tuple_count);"],
+      ["gap", ""],
+      [1096, "  count = approved_tuple_count;"],
+      [1097, "}"],
+      [1098, "result.SetChildCardinality(count);"],
+    ],
+  },
+  projection: {
+    title: "PhysicalProjection::Execute",
+    file: "src/execution/operator/projection/physical_projection.cpp",
+    lines: '50–55',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/execution/operator/projection/physical_projection.cpp#L50-L55',
+    rows: [
+      [50, "OperatorResultType PhysicalProjection::Execute(ExecutionContext &context, DataChunk &input, DataChunk &chunk,"],
+      [51, "                                               GlobalOperatorState &gstate, OperatorState &state_p) const {"],
+      [52, "  auto &state = state_p.Cast<ProjectionState>();"],
+      [53, "  state.executor.Execute(input, chunk);"],
+      [54, "  return OperatorResultType::NEED_MORE_INPUT;"],
+      [55, "}"],
+    ],
+  },
+  aggsink: {
+    title: "PhysicalUngroupedAggregate::Sink",
+    file: "src/execution/operator/aggregate/physical_ungrouped_aggregate.cpp",
+    lines: '376–389',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/execution/operator/aggregate/physical_ungrouped_aggregate.cpp#L376-L389',
+    rows: [
+      [376, "SinkResultType PhysicalUngroupedAggregate::Sink(ExecutionContext &context, DataChunk &chunk,"],
+      [377, "                                                OperatorSinkInput &input) const {"],
+      [378, "  auto &sink = input.local_state.Cast<UngroupedAggregateLocalSinkState>();"],
+      [379, ""],
+      [380, "  // perform the aggregation inside the local state"],
+      [381, "  sink.execute_state.Reset();"],
+      [382, ""],
+      [383, "  if (distinct_data) {"],
+      [384, "    SinkDistinct(context, chunk, input);"],
+      [385, "  }"],
+      [386, ""],
+      [387, "  sink.execute_state.Sink(sink.state, chunk);"],
+      [388, "  return SinkResultType::NEED_MORE_INPUT;"],
+      [389, "}"],
+    ],
+  },
+  combine: {
+    title: "PhysicalUngroupedAggregate::Combine",
+    file: "src/execution/operator/aggregate/physical_ungrouped_aggregate.cpp",
+    lines: '436–448',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/execution/operator/aggregate/physical_ungrouped_aggregate.cpp#L436-L448',
+    rows: [
+      [436, "SinkCombineResultType PhysicalUngroupedAggregate::Combine(ExecutionContext &context,"],
+      [437, "                                                          OperatorSinkCombineInput &input) const {"],
+      [438, "  auto &gstate = input.global_state.Cast<UngroupedAggregateGlobalSinkState>();"],
+      [439, "  auto &lstate = input.local_state.Cast<UngroupedAggregateLocalSinkState>();"],
+      [440, "  D_ASSERT(!gstate.finished);"],
+      [441, ""],
+      [442, "  // finalize: combine the local state into the global state"],
+      [443, "  // all aggregates are combinable: we might be doing a parallel aggregate"],
+      [444, "  // use the combine method to combine the partial aggregates"],
+      [445, "  OperatorSinkCombineInput distinct_input {gstate, lstate, input.interrupt_state};"],
+      [446, "  CombineDistinct(context, distinct_input);"],
+      [447, ""],
+      [448, "  gstate.state.Combine(lstate.state);"],
+    ],
+  },
+  aggsource: {
+    title: "Aggregate source: Finalize → one-row chunk",
+    file: "src/execution/operator/aggregate/physical_ungrouped_aggregate.cpp",
+    lines: '715–737',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/execution/operator/aggregate/physical_ungrouped_aggregate.cpp#L715-L737',
+    rows: [
+      [715, "void GlobalUngroupedAggregateState::Finalize(DataChunk &result, idx_t column_offset) {"],
+      [716, "  result.SetChildCardinality(1);"],
+      [717, "  for (idx_t aggr_idx = 0; aggr_idx < state.functions.size(); aggr_idx++) {"],
+      ["gap", "build the state vector"],
+      [721, "    func.GetStateFinalizeCallback()(state_vector, aggr_input_data, result.data[column_offset + aggr_idx], 1, 0);"],
+      ["gap", ""],
+      [723, "  }"],
+      [724, "}"],
+      [725, ""],
+      [726, "SourceResultType PhysicalUngroupedAggregate::GetDataInternal(ExecutionContext &context, DataChunk &chunk,"],
+      [727, "                                                             OperatorSourceInput &input) const {"],
+      [728, "  auto &gstate = sink_state->Cast<UngroupedAggregateGlobalSinkState>();"],
+      [729, "  D_ASSERT(gstate.finished);"],
+      [730, ""],
+      [731, "  // initialize the result chunk with the aggregate values"],
+      [732, "  gstate.state.Finalize(chunk);"],
+      [733, "  VerifyNullHandling(chunk, gstate.state.state, aggregates);"],
+      [734, "  input.global_state.Cast<UngroupedAggregateGlobalSourceState>().finished = true;"],
+      [735, ""],
+      [736, "  return SourceResultType::FINISHED;"],
+      [737, "}"],
+    ],
+  },
+};
+// What each excerpt does and why DuckDB uses it (from the white paper, §1.3 and §2).
+const IMPL_INFO = {
+  executor: {
+    what: 'The regular execution path fetches a chunk from the source, runs the pipeline’s intermediate operators on it, and passes a nonempty result chunk to the sink.',
+    why: 'Work moves through a pipeline one DataChunk at a time, then repeats for the next batch, instead of invoking the operator chain separately for every row.',
+  },
+  build: {
+    what: 'Walks the physical operator tree from the root and gives each operator a pipeline role: a leaf that is not a sink becomes a source; a sink becomes the source of the current pipeline and starts a child pipeline for its input; any other operator joins the current pipeline.',
+    why: 'The sink is the pipeline boundary. It separates accumulating state (the input pipeline) from reading the completed result (the output pipeline).',
+  },
+  scanfn: {
+    what: 'Registers DuckDB’s sequential table scan (<code>seq_scan</code>) and declares what it supports, including projection pushdown and filter pushdown.',
+    why: 'With pushdown, the scan itself reads only the needed columns and applies the predicate, which restricts what the next operator sees.',
+  },
+  datachunk: {
+    what: '<code>DataChunk</code> is the execution engine’s intermediate representation: a set of Vectors (<code>data</code>) that all have the same length (<code>size()</code>).',
+    why: 'Operators pass a chunk of column vectors instead of one tuple at a time. The shared length means position <i>i</i> is the same logical row in every Vector.',
+  },
+  vectorsize: {
+    what: 'Defines <code>STANDARD_VECTOR_SIZE</code>, the execution batch size: 2,048 rows by default, fixed at compile time.',
+    why: 'Processing many values per operator call reduces per-row overhead. A chunk can hold fewer rows after filtering or at the end of a scan.',
+  },
+  scan: {
+    what: 'The physical table scan’s source method. It calls the table function’s callback to fill the output DataChunk.',
+    why: 'The scan is the input pipeline’s source: each call produces one chunk for the operators above it.',
+  },
+  rowgroup: {
+    what: 'Within one scanned vector, <code>Filter</code> tests the predicate and records the passing positions in <code>sel</code>. <code>Slice</code> and <code>Select</code> apply the same positions to every output column, and the chunk’s row count becomes <code>approved_tuple_count</code>.',
+    why: 'Carrying one selection across all columns keeps rows aligned while restricting what the next operator sees.',
+  },
+  projection: {
+    what: 'Evaluates the projection’s expressions over the whole input chunk into the output chunk, by delegating to an <code>ExpressionExecutor</code>.',
+    why: 'One call computes <code>quantity * unit_price</code> for every row in the chunk; <code>NEED_MORE_INPUT</code> tells the pipeline it is ready for the next chunk.',
+  },
+  aggsink: {
+    what: 'The aggregate’s sink. Each incoming chunk is aggregated into the local sink state.',
+    why: 'Separate local states let the implementation combine partial results later. Our trace does not establish how many workers or partial states this query used.',
+  },
+  combine: {
+    what: 'Merges a local aggregate state into the global aggregate state.',
+    why: 'Aggregates are combinable, so partial results from separate local states can be merged into one.',
+  },
+  aggsource: {
+    what: 'In the output pipeline the aggregate acts as a source: <code>GetDataInternal</code> calls <code>Finalize</code>, which writes the finished aggregate into a one-row chunk.',
+    why: 'Reading the result is separate from accumulating it; the source asserts the global state is already finished (line 729).',
+  },
+};
+
+const STORAGE_NOTE = 'Our white paper describes storage (row groups and column segments) from DuckDB’s documentation, not from source code, so no source excerpt is shown for this step.';
+
+// Section:step → excerpt, highlighted lines, role tags, and what this step shows.
+const IMPL_STEPS = {
+  'Storage:1': { note: STORAGE_NOTE }, 'Storage:2': { note: STORAGE_NOTE }, 'Storage:3': { note: STORAGE_NOTE },
+  'Storage:4': { note: STORAGE_NOTE }, 'Storage:5': { note: STORAGE_NOTE },
+
+  'DataChunks:1': {
+    src: 'scanfn', hl: [1381], tags: { 1381: 'needed columns' },
+    now: 'The table scan declares <code>projection_pushdown</code>, so it can be asked for only the columns a query needs. Our recorded plan scans just <code>quantity</code> and <code>unit_price</code>.',
+  },
+  'DataChunks:2': {
+    src: 'datachunk', hl: [50, 51], tags: { 51: 'one Vector per column' },
+    now: 'Each column’s values become a Vector, and the DataChunk owns its Vectors in <code>data</code>.',
+  },
+  'DataChunks:3': {
+    src: 'datachunk', hl: [30, 54], tags: { 30: 'same length', 54: 'row count' },
+    now: 'All Vectors in a chunk have the same length, so matching positions are the same row. <code>size()</code> is that shared row count.',
+  },
+  'DataChunks:4': {
+    src: 'vectorsize', hl: [16, 20], tags: { 16: '2,048 rows' },
+    now: 'Each chunk holds up to <code>STANDARD_VECTOR_SIZE</code> rows, 2,048 by default. The demo uses 6-row chunks only to keep the picture small.',
+  },
+
+  'Pipelines:1': {
+    src: 'executor', hl: [385, 583, 598], tags: { 385: 'source', 583: 'operators', 598: 'sink' },
+    now: '<code>FetchFromSource</code> gets a chunk from the source, <code>Execute</code> runs the operators, and <code>Sink</code> hands the result to the sink: the path the small DataChunk follows here.',
+  },
+  'Pipelines:2': {
+    src: 'build', hl: [245], tags: { 249: 'source', 259: 'sink', 273: 'operator' },
+    now: 'Pipelines are built by calling <code>BuildPipelines</code> on the operator tree, starting at the root (the aggregate). Each operator takes one of three branches.',
+  },
+  'Pipelines:3': {
+    src: 'build', hl: [259, 260, 261, 263, 264, 266, 267, 268, 269], tags: { 264: 'output pipeline', 267: 'input pipeline' },
+    now: 'The aggregate is a sink, so it takes this branch. <code>SetPipelineSource</code> makes it the output pipeline’s source; <code>CreateChildMetaPipeline</code> creates the input pipeline it will sink. It declares both roles in <code>physical_ungrouped_aggregate.hpp:37–60</code>.',
+    trace: '<code>this-&gt;type</code> was <code>UNGROUPED_AGGREGATE</code> at line 259.',
+  },
+  'Pipelines:4': {
+    src: 'build', hl: [272, 273, 274], tags: { 273: 'operator' },
+    now: 'Projection is neither a leaf nor a sink, so <code>AddPipelineOperator</code> adds it to the input pipeline and the walk continues into its child.',
+    trace: '<code>this-&gt;type</code> was <code>PROJECTION</code> at line 273.',
+  },
+  'Pipelines:5': {
+    src: 'build', hl: [249, 250, 251, 252], tags: { 251: 'source' },
+    now: 'Table Scan has no children and is not a sink, so <code>SetPipelineSource</code> makes it the input pipeline’s source, and <code>return</code> ends the walk.',
+    trace: '<code>this-&gt;type</code> was <code>TABLE_SCAN</code> at line 251; at the projection and scan stops, <code>current</code> had the same pipeline address in that run.',
+  },
+  'Pipelines:6': {
+    src: 'build', hl: [264, 267, 268], tags: { 264: 'output pipeline', 267: 'input pipeline' },
+    now: 'The child meta-pipeline is created with the aggregate as its sink. When its dependency mode requests it, the parent is made dependent on that child (<code>meta_pipeline.cpp:108–125</code>), so the output pipeline reads the result after the input pipeline finishes.',
+  },
+  'Pipelines:7': {
+    src: 'scan', hl: [166, 186], tags: { 186: 'fills the chunk' },
+    now: 'Execution starts at the input pipeline’s source. The scan calls its table function, which fills the output chunk with <code>quantity</code> and <code>unit_price</code>.',
+  },
+  'Pipelines:8': {
+    src: 'rowgroup', hl: [1050, 1051, 1052], tags: { 1051: 'quantity >= 2' },
+    now: 'The filter runs inside the scan (the table scan declares <code>filter_pushdown</code>, <code>table_scan.cpp:1382</code>). For the filter column, <code>Filter</code> tests <code>quantity &gt;= 2</code> on the scanned vector.',
+    trace: '<code>approved_tuple_count</code> was 2,048 at line 1051, before the filter ran.',
+  },
+  'Pipelines:9': {
+    src: 'rowgroup', hl: [1051, 1052], tags: { 1051: 'writes sel', 1052: 'passing count' },
+    now: '<code>Filter</code> writes the passing positions into <code>sel</code> and their number into <code>approved_tuple_count</code>.',
+    trace: '<code>approved_tuple_count</code> went from 2,048 (line 1051) to 1,638 (line 1055). The first eight <code>sel</code> entries were 1, 2, 3, 4, 6, 7, 8, 9: positions within that vector.',
+  },
+  'Pipelines:10': {
+    src: 'rowgroup', hl: [1078, 1090, 1091, 1096, 1098], tags: { 1078: 'filter column', 1090: 'other columns', 1098: 'row count' },
+    now: '<code>Slice</code> applies <code>sel</code> to the filter column; <code>Select</code> uses the same <code>sel</code> for the other columns; <code>SetChildCardinality</code> sets the chunk’s row count. Same positions in every column keep rows aligned.',
+    trace: 'The scan’s output chunk had 1,638 rows (<code>physical_table_scan.cpp:188</code>).',
+  },
+  'Pipelines:11': {
+    src: 'projection', hl: [53], tags: { 53: 'whole chunk' },
+    now: 'The executor evaluates <code>quantity * unit_price</code> over the input chunk into a new output Vector, and sets the output’s row count from the input (<code>expression_executor.cpp:115–124</code>).',
+    trace: 'Input and output were each 1,638 rows (lines 53–54).',
+  },
+  'Pipelines:12': {
+    src: 'aggsink', hl: [378, 387], tags: { 387: 'local state' },
+    now: '<code>Sink</code> receives the projected chunk and updates the local aggregate state. This state is intermediate, not the query result.',
+    trace: 'The sink received a 1,638-row chunk at line 387.',
+  },
+  'Pipelines:13': {
+    src: 'aggsink', hl: [387, 388], tags: { 388: 'next chunk' },
+    now: 'Each call updates the same local state and returns <code>NEED_MORE_INPUT</code>, so the pipeline keeps pushing chunks into the sink.',
+  },
+  'Pipelines:14': {
+    src: 'executor', hl: [385, 415], tags: { 385: 'next chunk', 415: 'push through' },
+    now: 'The same fetch → execute → sink path repeats for every remaining chunk of the 10,000 rows. Our trace does not establish every chunk’s size.',
+  },
+  'Pipelines:15': {
+    src: 'combine', hl: [436, 448], tags: { 448: 'local → global' },
+    now: 'At the end, <code>Combine</code> merges the local state into the global state. That global state is what the output pipeline reads next.',
+  },
+  'Pipelines:16': {
+    src: 'aggsource', hl: [716, 721, 732], tags: { 716: '1 row', 721: 'writes the SUM', 732: 'calls Finalize' },
+    now: 'In the output pipeline the aggregate is a source. <code>GetDataInternal</code> calls <code>Finalize</code>, which sets the chunk to one row and writes the finished SUM into it.',
+    trace: 'The final output chunk had 1 row at line 733; the query printed <code>126989.25</code>.',
+  },
+};
+
+const implPanel = document.getElementById('impl'), implBody = document.getElementById('implBody'), implBtn = document.getElementById('implBtn');
+const CPP_KEYWORDS = /^(auto|bool|break|case|const|continue|else|for|if|return|switch|throw|void|while|this)$/;
+const escHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function highlightCpp(text) {
+  const re = /(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|([A-Za-z_]\w*)(\s*\()?/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(text))) {
+    out += escHtml(text.slice(last, m.index));
+    if (m[1]) out += `<span class="c-com">${escHtml(m[1])}</span>`;
+    else if (m[2]) out += `<span class="c-str">${escHtml(m[2])}</span>`;
+    else if (CPP_KEYWORDS.test(m[3])) out += `<span class="c-kw">${m[3]}</span>${m[4] || ''}`;
+    else if (m[4]) out += `<span class="c-fn">${m[3]}</span>${m[4]}`;
+    else out += m[3];
+    last = re.lastIndex;
+  }
+  return out + escHtml(text.slice(last));
+}
+
+function renderImpl() {
+  if (implPanel.hidden) return;
+  const sec = SECTIONS[section];
+  const s = sec.steps ? IMPL_STEPS[`${sec.name}:${step}`] : null;
+  implBody.scrollTop = 0;
+  if (!s || s.note) {
+    implBody.innerHTML = `<p class="impl-none">${s ? s.note : 'No source excerpt for this section.'}</p>`;
+    return;
+  }
+  const src = IMPL_SRC[s.src], info = IMPL_INFO[s.src];
+  const rows = src.rows.map(([n, t]) => n === 'gap'
+    ? `<div class="crow gap"><span class="ln">⋮</span><span class="cx">${t ? escHtml(t) : ''}</span></div>`
+    : `<div class="crow${s.hl.includes(n) ? ' hl' : ''}"><span class="ln">${n}</span><span class="cx">${highlightCpp(t) || ' '}</span>${s.tags?.[n] ? `<span class="ctag">${s.tags[n]}</span>` : ''}</div>`).join('');
+  implBody.innerHTML = `
+    <h2 class="impl-fn">${escHtml(src.title)}</h2>
+    <a class="impl-file" href="${src.url}" target="_blank" rel="noopener"><span class="impl-path">${src.file.slice(0, src.file.lastIndexOf('/') + 1)}</span><b>${src.file.slice(src.file.lastIndexOf('/') + 1)}</b><span>lines ${src.lines}</span><i>GitHub ↗</i></a>
+    <div class="code">${rows}</div>
+    <div class="impl-now"><b>In this step</b>${s.now}</div>
+    <dl class="impl-explain"><dt>What it does</dt><dd>${info.what}</dd><dt>Why DuckDB uses it</dt><dd>${info.why}</dd></dl>
+    ${s.trace ? `<div class="impl-trace"><b>Recorded in our LLDB trace</b> (white paper §2.2): ${s.trace}</div>` : ''}`;
+  const code = implBody.querySelector('.code'), first = code.querySelector('.crow.hl');
+  const hls = code.querySelectorAll('.crow.hl'), lastHl = hls[hls.length - 1];
+  if (first) code.scrollTop = Math.max(0, (first.offsetTop + lastHl.offsetTop + lastHl.offsetHeight) / 2 - code.clientHeight / 2);
+}
+
+function toggleImpl(open = implPanel.hidden) {
+  implPanel.hidden = !open;
+  document.body.classList.toggle('impl-open', open);
+  implBtn.setAttribute('aria-expanded', String(open));
+  implBtn.classList.toggle('on', open);
+  implBtn.lastChild.textContent = open ? ' Hide' : ' View implementation';
+  renderImpl();
+}
+
 /* ---------- navigation ---------- */
 const SECTIONS = [
   { name: 'Storage',    stage: stage,  steps: STEPS,       render: renderStorage, settle: (n) => { markQuery(false); LAYOUTS[n](); markQuery(n === 5); } },
@@ -1098,6 +1608,7 @@ function go(n, replay = false) {
   $('ptext').innerHTML = `<span>Step ${step} of ${sec.steps.length}</span>— ${s.tab}`;
   [...$('pbar').children].forEach((d, i) => d.classList.toggle('on', i < step));
   updateControls();
+  renderImpl();
 }
 
 function showSection(i, sectionStep) {
@@ -1126,6 +1637,7 @@ function showSection(i, sectionStep) {
   setText('title', sec.name);
   setText('sub', 'Placeholder · this demo is coming next');
   updateControls();
+  renderImpl();
 }
 
 function updateControls() {
@@ -1175,11 +1687,14 @@ function goBack() {
 $('back').addEventListener('click', goBack);
 $('next').addEventListener('click', goNext);
 $('replay').addEventListener('click', replay);
+implBtn.addEventListener('click', () => toggleImpl());
+$('implClose').addEventListener('click', () => toggleImpl(false));
 document.addEventListener('keydown', (e) => {
   if (e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); goNext(); }
   else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); goBack(); }
   else if (e.key === 'r' || e.key === 'R') { e.preventDefault(); replay(); }
+  else if (e.key === 'i' || e.key === 'I') { e.preventDefault(); toggleImpl(); }
 });
 
 function fit() {
