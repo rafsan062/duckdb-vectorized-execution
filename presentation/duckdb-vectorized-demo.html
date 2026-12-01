@@ -439,7 +439,11 @@
     border: 3px dashed var(--line); border-radius: 16px; color: var(--muted);
   }
   .placeholder .pn { font-size: 2.6rem; font-weight: 700; color: var(--navy); }
-  .placeholder .ps { font-family: var(--mono); font-size: 1rem; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+  .placeholder .plan-image { width: min(66%, 900px); max-height: 520px; object-fit: contain; border-radius: 8px; }
+  .simd-plan-title { display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 700; color: var(--navy); }
+  .simd-plan-image { border-radius: 8px; overflow: hidden; }
+  .simd-plan-image img { width: 100%; height: 100%; object-fit: contain; }
+  .simd-test { display: flex; align-items: center; justify-content: center; border: 3px dashed var(--line); border-radius: 16px; color: var(--navy); font-size: 2.6rem; font-weight: 700; background: #fff; }
 
   @media (prefers-reduced-motion: reduce) {
     .el, .rg-label { transition-duration: .01s !important; transition-delay: 0s !important; }
@@ -465,8 +469,9 @@
     <div class="stage" id="stage" aria-hidden="true"></div>
     <div class="stage" id="stage2" aria-hidden="true"></div>
     <div class="stage" id="stage3" aria-hidden="true"></div>
+    <div class="stage" id="stage4" aria-hidden="true"></div>
     <div class="stage" id="stage5" aria-hidden="true"></div>
-    <div class="placeholder" id="placeholder" hidden><div class="ps">Coming next</div><div class="pn" id="phName"></div></div>
+    <div class="placeholder" id="placeholder" hidden><div class="pn" id="phName"></div><img class="plan-image" id="phImage" alt="DuckDB query plan explain output" hidden></div>
   </div>
 
   <div class="controls">
@@ -507,6 +512,10 @@ const CHUNK_STEPS = [
   { tab: 'Vectors',    title: 'Each column’s values become a Vector',   sub: 'A Vector holds one column’s values in memory' },
   { tab: 'DataChunk',  title: 'A DataChunk groups the Vectors',         sub: 'The same position number in each Vector is the same row' },
   { tab: 'Batches',    title: 'The scan produces one chunk at a time',  sub: 'This example: 6 rows per chunk · DuckDB default: up to 2,048' },
+];
+const SIMD_STEPS = [
+  { tab: 'Query plan', title: 'Query Plan Explain', sub: '' },
+  { tab: 'Compiler',   title: 'Digging Deeper',       sub: 'Into the compiler' },
 ];
 const PIPE_STEPS = [
   { tab: 'Roles',              title: 'Sources, operators and sinks',                  sub: 'A pipeline passes DataChunks from its source, through operators, into its sink' },
@@ -1200,6 +1209,27 @@ function renderPipes(step, prevStep) {
 }
 
 /* ---------- Benchmarks: two build settings, four builds, measured results (white paper §4) ---------- */
+/* ---------- SIMD: Query Plan Explain, then compiler deep-dive ---------- */
+const stage4 = document.getElementById('stage4');
+const make4 = (cls, html) => make(cls, html, stage4);
+const SIMD = {
+  title: make4('simd-plan-title', 'Query Plan Explain'),
+  image: make4('simd-plan-image', '<img src="query-plan-explain.png" alt="DuckDB query plan explain output">'),
+  test: make4('simd-test', 'Just a test text'),
+};
+
+function layoutSimd(n) {
+  const plan = n === 1;
+  place(SIMD.title, plan ? { x: 180, y: 25, w: 920, h: 70, o: 1 } : { x: 180, y: 25, w: 920, h: 70, o: 0 });
+  place(SIMD.image, plan ? { x: 160, y: 112, w: 960, h: 470, o: 1 } : { x: 160, y: 112, w: 960, h: 470, o: 0 });
+  place(SIMD.test, plan ? { x: 390, y: 180, w: 500, h: 240, o: 0 } : { x: 390, y: 180, w: 500, h: 240, o: 1 });
+}
+
+function renderSimd(n, prev) {
+  if (prev === 0) instant(stage4, () => layoutSimd(n));
+  else layoutSimd(n);
+}
+
 const stage5 = document.getElementById('stage5');
 const make5 = (cls, html) => make(cls, html, stage5);
 const BENCH_STEPS = [
@@ -1944,7 +1974,7 @@ const SECTIONS = [
   { name: 'Storage',    stage: stage,  steps: STEPS,       render: renderStorage, settle: (n) => { markQuery(false); LAYOUTS[n](); markQuery(n === 5); } },
   { name: 'DataChunks', stage: stage2, steps: CHUNK_STEPS, render: renderChunks,  settle: (n) => CLAYOUTS[n]() },
   { name: 'Pipelines',  stage: stage3, steps: PIPE_STEPS,  render: renderPipes,   settle: (n) => layoutPipes(PIPE_KEYS[n - 1]) },
-  { name: 'SIMD' },
+  { name: 'SIMD',       stage: stage4, steps: SIMD_STEPS,   render: renderSimd,   settle: (n) => layoutSimd(n) },
   { name: 'Benchmarks', stage: stage5, steps: BENCH_STEPS, render: renderBench, settle: (n) => layoutBench(n) },
 ];
 let section = 0, step = 1, timers = [];
@@ -1956,7 +1986,7 @@ SECTIONS.forEach((sec, i) => {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'tab';
-  b.innerHTML = `<b>${i + 1}</b>${sec.name}` + (sec.steps ? '' : '<small>soon</small>');
+  b.innerHTML = `<b>${i + 1}</b>${sec.name}`;
   b.addEventListener('click', () => { if (i !== section) showSection(i, 1); });
   tabs.appendChild(b);
 });
@@ -2014,9 +2044,12 @@ function showSection(i, sectionStep) {
     return;
   }
   step = 1;
-  $('phName').textContent = sec.name;
+  $('phName').textContent = sec.placeholderTitle ?? sec.name;
+  const phImage = $('phImage');
+  phImage.hidden = !sec.placeholderImage;
+  phImage.src = sec.placeholderImage ? sec.placeholderImage : '';
   setText('title', sec.name);
-  setText('sub', 'Placeholder · this demo is coming next');
+  setText('sub', '');
   updateControls();
   renderImpl();
 }
@@ -2088,6 +2121,7 @@ new ResizeObserver(fit).observe(document.getElementById('wrap'));
 document.querySelectorAll('.el').forEach((el) => { el.style.transition = 'none'; });
 CLAYOUTS.pre();
 layoutPipes(0);
+layoutSimd(0);
 layoutBench(0);
 section = -1;
 showSection(0, 1);
