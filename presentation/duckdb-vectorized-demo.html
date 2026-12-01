@@ -441,8 +441,10 @@
   .placeholder .pn { font-size: 2.6rem; font-weight: 700; color: var(--navy); }
   .placeholder .plan-image { width: min(66%, 900px); max-height: 520px; object-fit: contain; border-radius: 8px; }
   .simd-plan-title { display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: 700; color: var(--navy); }
-  .simd-plan-image { border-radius: 8px; overflow: hidden; }
-  .simd-plan-image img { width: 100%; height: 100%; object-fit: contain; }
+  .simd-plan-image { border-radius: 8px; overflow: hidden; background: #111827; }
+  .simd-plan-image pre { margin: 0; padding: 12px 14px; height: 100%; overflow: hidden; box-sizing: border-box; color: #cbd5e1; font-family: var(--mono); font-size: 8px; line-height: 1.12; white-space: pre; }
+  .simd-plan-image .plan-purple { color: #c778dd; }
+  .simd-plan-image .plan-green { color: #98c379; }
   .simd-test { display: flex; align-items: center; justify-content: center; border: 3px dashed var(--line); border-radius: 16px; color: var(--navy); font-size: 2.6rem; font-weight: 700; background: #fff; }
 
   @media (prefers-reduced-motion: reduce) {
@@ -1214,9 +1216,68 @@ const stage4 = document.getElementById('stage4');
 const make4 = (cls, html) => make(cls, html, stage4);
 const SIMD = {
   title: make4('simd-plan-title', 'Query Plan Explain'),
-  image: make4('simd-plan-image', '<img src="query-plan-explain.png" alt="DuckDB query plan explain output">'),
+  image: make4('simd-plan-image', `<pre>╭─ Projection ───────────────────────────────────────────────────────────────╮
+│ Expressions: revenue                                                       │
+╰──────────────────────────────────────┬─────────────────────────────────────╯
+╭─ Aggregate ──────────────────────────┴─────────────────────────────────────╮
+│ Expressions:                                                               │
+│ sum((CAST(quantity AS DECIMAL(18,0)) * CAST(unit_price AS DECIMAL(18,2)))) │
+╰──────────────────────────────────────┬─────────────────────────────────────╯
+╭─ Filter ─────────────────────────────┴─────────────────────────────────────╮
+│ Expressions:                                                               │
+│ quantity >= CAST(2 AS INTEGER)                                             │
+╰──────────────────────────────────────┬─────────────────────────────────────╯
+╭─ Seq Scan ───────────────────────────┴─────────────────────────────────────╮
+│ Table: "cafe-10k".main.cafe_sales                                          │
+│ Type: Sequential Scan                                                      │
+╰────────────────────────────────────────────────────────────────────────────╯
+
+╭─ Projection ───────────────────────────────────────────────────────────────────────────╮
+│ Expressions: revenue                                                                   │
+│ ~1 row                                                                                 │
+╰────────────────────────────────────────────┬───────────────────────────────────────────╯
+╭─ Aggregate ────────────────────────────────┴───────────────────────────────────────────╮
+│ Expressions:                                                                           │
+│ sum_no_overflow((CAST(quantity AS DECIMAL(18,0)) * CAST(unit_price AS DECIMAL(18,2)))) │
+│ ~1 row                                                                                 │
+╰────────────────────────────────────────────┬───────────────────────────────────────────╯
+╭─ Seq Scan ─────────────────────────────────┴───────────────────────────────────────────╮
+│ Filters: quantity >= 2                                                                 │
+│ Table: "cafe-10k".main.cafe_sales                                                      │
+│ Type: Sequential Scan                                                                  │
+│ ~8,000 rows                                                                            │
+╰────────────────────────────────────────────────────────────────────────────────────────╯
+
+╭─ Ungrouped Aggregate ───────────────────────────────────────────────╮
+│ Aggregates: sum_no_overflow(#0)                                     │
+│ ~1 row                                                              │
+╰──────────────────────────────────┬──────────────────────────────────╯
+╭─ Projection ─────────────────────┴──────────────────────────────────╮
+│ Projections:                                                        │
+│ CAST(quantity AS DECIMAL(18,0)) * CAST(unit_price AS DECIMAL(18,2)) │
+│ ~8,000 rows                                                         │
+╰──────────────────────────────────┬──────────────────────────────────╯
+╭─ Seq Scan ───────────────────────┴──────────────────────────────────╮
+│ Table: "cafe-10k".main.cafe_sales                                   │
+│ Type: Sequential Scan                                               │
+│ Projections: quantity, unit_price                                   │
+│ Filters: quantity >= 2                                              │
+│ ~8,000 rows                                                         │
+╰─────────────────────────────────────────────────────────────────────╯</pre>`),
   test: make4('simd-test', 'Just a test text'),
 };
+(() => {
+  const pre = SIMD.image.querySelector('pre');
+  let color = '';
+  pre.innerHTML = pre.textContent.split('\n').map((line) => {
+    if (/^[╭─].*(Aggregate|Seq Scan)/.test(line)) {
+      color = /Aggregate/.test(line) ? 'plan-purple' : 'plan-green';
+    } else if (/^[╭─].*(Projection|Filter)/.test(line)) {
+      color = '';
+    }
+    return color ? `<span class="${color}">${line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</span>` : line.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }).join('\n');
+})();
 
 function layoutSimd(n) {
   const plan = n === 1;
