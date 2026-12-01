@@ -358,6 +358,81 @@
 
   [hidden] { display: none !important; }
 
+  /* Benchmarks stage (bm- prefix) */
+  .bm-card { border: 3px solid var(--c); border-radius: 16px; background: color-mix(in srgb, var(--c) 6%, #fff); }
+  .bm-card .ct { position: absolute; left: 24px; top: 18px; display: flex; align-items: baseline; gap: 12px; white-space: nowrap; transition: top .85s var(--ease), left .85s var(--ease); }
+  .bm-card .ct b { font-size: 30px; transition: font-size .85s var(--ease); }
+  .bm-card .ct span { font-size: 19px; font-weight: 600; color: var(--muted); transition: font-size .85s var(--ease); }
+  .bm-card.axis .ct { top: 10px; left: 18px; }
+  .bm-card.axis .ct b { font-size: 21px; }
+  .bm-card.axis .ct span { font-size: 16px; }
+  .bm-opt {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; overflow: hidden;
+    border: 3px solid var(--c); border-radius: 12px; background: #fff; text-align: center;
+  }
+  .bm-opt b { font-family: var(--mono); font-size: 48px; line-height: 1; transition: font-size .85s var(--ease); }
+  .bm-opt small { font-size: 17px; font-weight: 600; color: var(--muted); line-height: 1.3; white-space: nowrap; }
+  .bm-opt small.fl { font-family: var(--mono); font-size: 14px; }
+  .bm-opt small em { font-style: normal; color: #a77f12; }
+  .bm-opt.sm b { font-size: 30px; }
+  .bm-build { border: 2.5px solid var(--navy); border-radius: 12px; background: #fff; overflow: hidden; }
+  .bm-build.active { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--gold); }
+  .bm-build > div { position: absolute; transition: opacity .4s ease; }
+  .bm-build .bn { left: 20px; top: 14px; font-family: var(--mono); font-size: 18px; font-weight: 700; white-space: nowrap; }
+  .bm-build .bf {
+    left: 18px; top: 50%; transform: translateY(-50%); display: flex; align-items: center;
+    font-size: 20px; font-weight: 700; white-space: nowrap; opacity: 0;
+  }
+  .bm-build .bf i { flex: none; width: 16px; height: 16px; margin-right: 12px; border-radius: 4px; background: var(--c); }
+  .bm-build .bf span { margin-left: .35em; color: var(--muted); font-weight: 600; }
+  .bm-count { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+  .bm-count b { font-family: var(--mono); font-size: 40px; }
+  .bm-count span { font-size: 19px; font-weight: 600; color: var(--muted); }
+  .bm-build .dots { left: 20px; top: 54px; display: grid; grid-template-columns: repeat(10, 12px); gap: 6px; opacity: 0; }
+  .bm-build .dots i { width: 12px; height: 12px; border-radius: 3px; background: var(--line); transition: background-color .2s; }
+  .bm-build .dots i.on { background: var(--teal); }
+  .bm-build .res { right: 20px; top: 58px; text-align: right; white-space: nowrap; opacity: 0; }
+  .bm-build .res small { display: block; margin-bottom: 4px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .bm-build .res b { font-family: var(--mono); font-size: 21px; }
+  .bm-build .res b::after { content: " ✓"; color: var(--teal); }
+  .bm-build.runs .dots { opacity: 1; }
+  .bm-build.done .res { opacity: 1; }
+  .bm-build.bar .bn, .bm-build.bar .dots, .bm-build.bar .res { opacity: 0; }
+  .bm-build.bar .bf { opacity: 1; }
+  .bm-bar { border-radius: 6px; background: var(--c); }
+  .bm-val { display: flex; align-items: center; font-family: var(--mono); font-size: 22px; font-weight: 700; white-space: nowrap; }
+  .bm-axis { display: flex; align-items: center; font-size: 18px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .bm-call {
+    display: flex; flex-direction: column; justify-content: center; padding: 0 28px; white-space: nowrap;
+    border-left: 6px solid var(--gold); border-radius: 0 14px 14px 0; background: #fff8e6;
+  }
+  .bm-call b { font-family: var(--mono); font-size: 56px; line-height: 1; color: #a77f12; }
+  .bm-call span { margin-top: 8px; font-size: 20px; font-weight: 600; }
+  .bm-call i { margin-bottom: 8px; font-style: normal; font-family: var(--mono); font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--teal); }
+  .bm-call small { margin-top: 6px; font-size: 16px; font-weight: 600; color: var(--muted); }
+  .bm-call b, .bm-call span { transition: font-size .85s var(--ease); }
+  .bm-call.big b { font-size: 84px; }
+  .bm-call.big span { font-size: 23px; }
+  .bm-oplab {
+    display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 20px; white-space: nowrap;
+    border: 3px solid var(--c); border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, #fff);
+  }
+  .bm-oplab b { font-size: 22px; }
+  .bm-oplab span { font-family: var(--mono); font-size: 15px; color: var(--muted); }
+  .bm-oplab.plain { border-color: var(--navy); background: #fff; }
+  .bm-size { display: flex; align-items: center; justify-content: flex-end; font-family: var(--mono); font-size: 17px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .bm-x { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; white-space: nowrap; }
+  .bm-x b { font-family: var(--mono); font-size: 40px; color: #a77f12; }
+  .bm-x span { font-size: 16px; font-weight: 600; color: var(--muted); }
+  .bm-seg { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 14px; overflow: hidden; white-space: nowrap; color: #fff; }
+  .bm-seg b { font-size: 19px; }
+  .bm-seg span { font-family: var(--mono); font-size: 16px; font-weight: 600; }
+  .bm-seg.dark { color: var(--navy); }
+  .bm-seg.tiny { align-items: center; padding: 0 4px; }
+  .bm-seg.tiny b { display: none; }
+  .bm-seg.tiny span { font-size: 14px; }
+  .bm-ring { border: 4px solid var(--navy); border-radius: 12px; }
+
   /* Placeholder for upcoming sections */
   .placeholder {
     position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .8rem;
@@ -390,6 +465,7 @@
     <div class="stage" id="stage" aria-hidden="true"></div>
     <div class="stage" id="stage2" aria-hidden="true"></div>
     <div class="stage" id="stage3" aria-hidden="true"></div>
+    <div class="stage" id="stage5" aria-hidden="true"></div>
     <div class="placeholder" id="placeholder" hidden><div class="ps">Coming next</div><div class="pn" id="phName"></div></div>
   </div>
 
@@ -1123,6 +1199,194 @@ function renderPipes(step, prevStep) {
   }
 }
 
+/* ---------- Benchmarks: two build settings, four builds, measured results (white paper §4) ---------- */
+const stage5 = document.getElementById('stage5');
+const make5 = (cls, html) => make(cls, html, stage5);
+const BENCH_STEPS = [
+  { tab: 'Two settings', title: 'We changed two build settings',            sub: 'Batching: 2,048 or 2 rows per chunk · SIMD: compiler auto-vectorization on or off' },
+  { tab: 'Four builds',  title: 'Two settings make four builds of DuckDB',  sub: 'Same commit, query and data in all four · only the build settings differ' },
+  { tab: 'Same test',    title: 'Each build ran the query 50 times',        sub: '10,000,000 rows · one thread · 5 rounds of 10 queries, builds taking turns' },
+  { tab: 'Batching',     title: 'Batching made the query 60× faster',       sub: 'Median of 50 queries, SIMD on: 2,904 ms at vector size 2 → 48.2 ms at 2,048' },
+  { tab: 'Instructions', title: 'The speedup comes from doing less work',   sub: 'Instructions per row: 5,361 → 95.5 · instructions per cycle barely changed: 5.73 → 6.15' },
+  { tab: 'SIMD',         title: 'Compiler SIMD barely changed the time', sub: 'Auto-vectorization off: +0.44% at vector size 2,048 · +0.09% at 2' },
+  { tab: 'Per operator', title: 'Batching sped up every operator, but not equally', sub: 'Time per operator from DuckDB’s profiler, SIMD on · vector size 2 → 2,048' },
+  { tab: 'Time at 2,048', title: 'At 2,048, the projection takes most of the time', sub: 'Share of operator time, SIMD on · the projection computes quantity × unit_price' },
+  { tab: 'Takeaway',     title: 'For our query, batching is the speedup',   sub: 'One query · Apple M1 Pro · one thread · two vector sizes: other queries or CPUs may differ' },
+];
+// White paper Table 2: median time over 50 timed queries; instructions per row are medians over 5 rounds.
+const BUILDS = [
+  { name: 'bench-vs2048-simdon',  vs: '2,048', simd: 'on',  ms: 48.2, ipr: 95.5 },
+  { name: 'bench-vs2048-simdoff', vs: '2,048', simd: 'off', ms: 48.4, ipr: 95.6 },
+  { name: 'bench-vs2-simdon',     vs: '2',     simd: 'on',  ms: 2904, ipr: 5361 },
+  { name: 'bench-vs2-simdoff',    vs: '2',     simd: 'off', ms: 2906, ipr: 5364 },
+];
+// White paper §4.7 and Figure 6: profiler time per operator, SIMD on (median of 3 runs).
+const BM_OPS = [
+  { name: 'Table Scan', sub: '+ filter',              c: 'var(--teal)',  v2: 1508, v2048: 14.6, x: '103×', s2: '1,508 ms · 52%', s2048: '14.6 ms · 30%' },
+  { name: 'Projection', sub: 'quantity × unit_price', c: 'var(--gold)',  v2: 1160, v2048: 33.3, x: '35×',  s2: '1,160 ms · 40%', s2048: '33.3 ms · 68%' },
+  { name: 'Aggregate',  sub: 'SUM',                   c: 'var(--slate)', v2: 249,  v2048: 0.84, x: '298×', s2: '249 ms',         s2048: '' },
+];
+const BM_ROUNDS = 5, BM_REPEATS = 10;
+const SIMD_COLOR = { on: 'var(--navy)', off: 'var(--slate)' };
+const BAR_X = 360, BAR_MAX = 700, CHART_Y = [76, 160, 276, 360];
+const OP_Y = [64, 204, 344], OP_X = 380, OP_MAX = 540;
+const SHARE_X = 320, SHARE_W = 900, SHARE_Y = [150, 310];
+
+const B = {
+  cards: [
+    make5('bm-card', '<div class="ct"><b>Batching</b><span>vector size</span></div>'),
+    make5('bm-card', '<div class="ct"><b>SIMD</b><span>compiler auto-vectorization</span></div>'),
+  ],
+  opts: [
+    [make5('bm-opt', '<b>2,048</b><small>rows per chunk · <em>default</em></small>'),
+     make5('bm-opt', '<b>2</b><small>rows per chunk</small>')],
+    [make5('bm-opt', '<b>on</b><small><em>default</em> at -O3</small>'),
+     make5('bm-opt', '<b>off</b><small class="fl">-fno-vectorize<br>-fno-slp-vectorize</small>')],
+  ],
+  builds: BUILDS.map((b) => make5('bm-build',
+    `<div class="bn">${b.name}</div><div class="bf"><i></i>Vector ${b.vs}<span>· SIMD ${b.simd}</span></div>` +
+    `<div class="dots">${'<i></i>'.repeat(BM_ROUNDS * BM_REPEATS)}</div>` +
+    `<div class="res"><small>${BM_ROUNDS * BM_REPEATS} timed queries</small><b>126999999.75</b></div>`)),
+  count: make5('bm-count', '<b>2 × 2</b><span>= 4 builds</span>'),
+  base: make5('vline'),
+  axisT: make5('bm-axis', 'Median time per query · 10,000,000 rows'),
+  axisI: make5('bm-axis', 'Instructions per input row · median of 5 rounds'),
+  bars: BUILDS.map(() => make5('bm-bar')),
+  vals: BUILDS.map(() => make5('bm-val')),
+  callBatch: make5('bm-call', '<i>Batching</i><b>60.2×</b><span>faster at vector size 2,048</span>'),
+  callInstr: make5('bm-call', '<i>Why</i><b>56×</b><span>fewer instructions per row</span><small>instructions per cycle: 5.73 → 6.15</small>'),
+  callSimd:  make5('bm-call', '<i>Compiler SIMD</i><b>+0.44%</b><span>time with auto-vectorization off</span><small>at vector size 2,048 · +0.09% at 2</small>'),
+  notSqlite: make5('tagline', 'Vector size 2 is not SQLite: it still reads columnar storage and runs DuckDB’s batch code'),
+  simdNote:  make5('tagline', 'At 2,048 the SIMD-off build was slower in all 5 rounds · at 2, in only 1 of 5 (run-to-run noise)'),
+
+  // Steps 7–8: the three operators of the input pipeline.
+  opAxis:  make5('bm-axis', 'Time per operator, SIMD on · light bar: vector size 2 · solid bar: 2,048'),
+  opLabs:  BM_OPS.map((o) => make5('bm-oplab', `<b>${o.name}</b><span>${o.sub}</span>`)),
+  opSizes: BM_OPS.map(() => [make5('bm-size', '2'), make5('bm-size', '2,048')]),
+  opBars:  BM_OPS.map(() => [make5('bm-bar'), make5('bm-bar')]),
+  opVals:  BM_OPS.map((o) => [make5('bm-val', `${o.v2.toLocaleString('en-US')} ms`), make5('bm-val', `${o.v2048} ms`)]),
+  opX:     BM_OPS.map((o) => make5('bm-x', `<b>${o.x}</b><span>faster</span>`)),
+  scanNote: make5('tagline', 'Part of the scan’s 103× may come from storage code that also changes with vector size'),
+  shareAxis: make5('bm-axis', 'Share of operator time · SIMD on'),
+  shareLabs: [make5('bm-oplab plain', '<b>Vector size 2</b>'), make5('bm-oplab plain', '<b>Vector size 2,048</b>')],
+  segLabs: BM_OPS.map((o) => [make5('bm-seg', `<b>${o.name}</b><span>${o.s2}</span>`), make5('bm-seg', `<b>${o.name}</b><span>${o.s2048}</span>`)]),
+  aggNote: make5('tagline right', 'Aggregate: <b>0.84 ms</b> (2%)'),
+  projRing: make5('bm-ring'),
+  projNote: make5('tagline', 'The projection is about <b>13.4</b> cycles per row · where vectorized code would matter most for this query'),
+
+  // Step 9: why SIMD mattered so little is an open question.
+  openQ: make5('tagline', 'Timings alone can’t say why SIMD mattered so little: the hot loops may not be vectorized, or vectorized code sits elsewhere'),
+};
+[B.cards[0], ...B.opts[0]].forEach((el) => el.style.setProperty('--c', 'var(--teal)'));
+[B.cards[1], ...B.opts[1]].forEach((el) => el.style.setProperty('--c', 'var(--gold)'));
+BUILDS.forEach((b, k) => [B.builds[k], B.bars[k]].forEach((el) => el.style.setProperty('--c', SIMD_COLOR[b.simd])));
+BM_OPS.forEach((o, i) => [B.opLabs[i], ...B.opBars[i], ...B.segLabs[i]].forEach((el) => el.style.setProperty('--c', o.c)));
+B.segLabs[1].forEach((el) => el.classList.add('dark'));
+B.segLabs[2][0].classList.add('tiny');
+const benchDots = (k) => [...B.builds[k].querySelectorAll('.dots i')];
+
+// n = step number; 0 is the hidden state before step 1.
+function layoutBench(n) {
+  const pre = n === 0, one = n <= 1, chart = n >= 4 && n <= 6, ops = n === 7, share = n === 8, end = n === 9;
+  const lift = pre ? 30 : 0;
+  const settingsOn = !pre && n <= 3;
+
+  // Step 1: the two settings. Steps 2–3: they become the axes of the build grid.
+  B.cards.forEach((el) => el.classList.toggle('axis', !one));
+  B.opts.flat().forEach((el) => el.classList.toggle('sm', !one));
+  vis(B.cards[0], one ? { x: 70, y: 90 + lift, w: 550, h: 340 } : { x: 40, y: 184, w: 280, h: 402 }, settingsOn);
+  vis(B.cards[1], one ? { x: 660, y: 90 + lift, w: 550, h: 340 } : { x: 340, y: 14, w: 900, h: 150 }, settingsOn);
+  B.opts[0].forEach((el, i) => vis(el, one ? { x: 100 + i * 254, y: 160 + lift, w: 236, h: 236 } : { x: 60, y: 230 + i * 180, w: 240, h: 160 },
+    settingsOn, 1, n === 1 ? 300 + i * 150 : 0));
+  B.opts[1].forEach((el, i) => vis(el, one ? { x: 690 + i * 254, y: 160 + lift, w: 236, h: 236 } : { x: 360 + i * 440, y: 56, w: 420, h: 94 },
+    settingsOn, 1, n === 1 ? 600 + i * 150 : 0));
+  vis(B.count, { x: 40, y: 30, w: 280, h: 120 }, n === 2 || n === 3, 1, n === 2 ? 1000 : 0);
+
+  // The four builds: grid cells in steps 2–3, then the labels of the bar chart in steps 4–6.
+  const dimOff = (k) => ((n === 4 || n === 5) && BUILDS[k].simd === 'off' ? 0.25 : 1);
+  B.builds.forEach((el, k) => {
+    el.classList.remove('active');
+    el.classList.toggle('runs', n >= 3);
+    el.classList.toggle('done', n >= 3);
+    el.classList.toggle('bar', n >= 4);
+    benchDots(k).forEach((d) => d.classList.toggle('on', n >= 3));
+    const g = n >= 4 ? { x: 40, y: CHART_Y[k], w: 300, h: 72 } : { x: 360 + (k & 1) * 440, y: 230 + (k >> 1) * 180, w: 420, h: 160 };
+    vis(el, g, n >= 2 && n <= 6, dimOff(k), n === 2 ? 500 + k * 120 : 0);
+  });
+
+  // Steps 4–6: one bar per build. Step 5 switches the metric to instructions per row.
+  const instr = n === 5;
+  vis(B.axisT, { x: BAR_X, y: 28, w: 700, h: 30 }, chart && !instr);
+  vis(B.axisI, { x: BAR_X, y: 28, w: 700, h: 30 }, instr);
+  vis(B.base, { x: BAR_X - 4, y: 70, w: 3, h: 376 }, chart);
+  BUILDS.forEach((b, k) => {
+    const frac = instr ? b.ipr / 5364 : b.ms / 2906;
+    const w = chart ? Math.max(4, frac * BAR_MAX) : 0;
+    B.vals[k].textContent = instr ? b.ipr.toLocaleString('en-US') : `${b.ms.toLocaleString('en-US')} ms`;
+    vis(B.bars[k], { x: BAR_X, y: CHART_Y[k] + 14, w, h: 44 }, chart, dimOff(k), n === 4 ? 500 : 0);
+    vis(B.vals[k], { x: BAR_X + w + 14, y: CHART_Y[k] + 14, w: 180, h: 44 }, chart, dimOff(k), n === 4 ? 1100 : 0);
+  });
+  [B.callBatch, B.callSimd].forEach((el) => el.classList.toggle('big', end));
+  const callAt = { x: 620, y: 70, w: 480, h: 180 };
+  vis(B.callBatch, end ? { x: 130, y: 110, w: 480, h: 230 } : callAt, n === 4 || end, 1, n === 4 ? 1500 : 0);
+  vis(B.callInstr, { ...callAt, h: 196 }, instr, 1, 900);
+  vis(B.callSimd, end ? { x: 670, y: 110, w: 480, h: 230 } : { ...callAt, h: 196 }, n === 6 || end, 1, n === 6 ? 900 : 0);
+  vis(B.notSqlite, { x: 40, y: 486, w: 1200, h: 30 }, n === 4, 1, 1900);
+  vis(B.simdNote, { x: 40, y: 486, w: 1200, h: 30 }, n === 6, 1, 1400);
+
+  // Step 7: each operator at vector size 2 (light) and 2,048 (solid), with its speedup.
+  // Step 8: the same bars become 100% shares of operator time, one row per vector size.
+  const total2 = BM_OPS.reduce((s, o) => s + o.v2, 0), total2048 = BM_OPS.reduce((s, o) => s + o.v2048, 0);
+  let x2 = SHARE_X, x2048 = SHARE_X;
+  vis(B.opAxis, { x: OP_X, y: 18, w: 700, h: 30 }, ops);
+  vis(B.shareAxis, { x: SHARE_X, y: 96, w: 700, h: 30 }, share);
+  BM_OPS.forEach((o, i) => {
+    const Y = OP_Y[i];
+    vis(B.opLabs[i], { x: 40, y: Y, w: 250, h: 108 }, ops, 1, ops ? 200 + i * 150 : 0);
+    B.opSizes[i].forEach((el, j) => vis(el, { x: 296, y: Y + 4 + j * 56, w: 76, h: 44 }, ops, 1, ops ? 400 : 0));
+    const w2 = share ? (o.v2 / total2) * SHARE_W : ops ? (o.v2 / 1508) * OP_MAX : 0;
+    const w2048 = share ? (o.v2048 / total2048) * SHARE_W : ops ? Math.max(4, (o.v2048 / 1508) * OP_MAX) : 0;
+    const g2 = share ? { x: x2, y: SHARE_Y[0], w: w2 - 3, h: 90 } : { x: OP_X, y: Y + 4, w: w2, h: 44 };
+    const g2048 = share ? { x: x2048, y: SHARE_Y[1], w: Math.max(4, w2048 - 3), h: 90 } : { x: OP_X, y: Y + 60, w: w2048, h: 44 };
+    vis(B.opBars[i][0], g2, ops || share, ops ? 0.4 : 1, ops ? 500 + i * 150 : 0);
+    vis(B.opBars[i][1], g2048, ops || share, 1, ops ? 500 + i * 150 : 0);
+    B.opVals[i].forEach((el, j) => vis(el, { x: OP_X + (j ? w2048 : w2) + 12, y: Y + 4 + j * 56, w: 130, h: 44 }, ops, 1, ops ? 1200 : 0));
+    vis(B.opX[i], { x: 1080, y: Y + 14, w: 160, h: 80 }, ops, 1, ops ? 1700 + i * 250 : 0);
+    vis(B.segLabs[i][0], { x: x2, y: SHARE_Y[0], w: w2 - 3, h: 90 }, share, 1, share ? 700 : 0);
+    vis(B.segLabs[i][1], { x: x2048, y: SHARE_Y[1], w: w2048 - 3, h: 90 }, share && i < 2, 1, share ? 700 : 0);
+    if (i === 1) vis(B.projRing, { x: x2048 - 5, y: SHARE_Y[1] - 6, w: w2048 + 7, h: 102 }, share, 1, share ? 1100 : 0);
+    x2 += w2;
+    x2048 += w2048;
+  });
+  vis(B.scanNote, { x: 40, y: 486, w: 1200, h: 30 }, ops, 1, 2600);
+  B.shareLabs.forEach((el, j) => vis(el, { x: 40, y: SHARE_Y[j], w: 260, h: 90 }, share, 1, 300));
+  vis(B.aggNote, { x: 820, y: SHARE_Y[1] + 100, w: 400, h: 30 }, share, 1, 900);
+  vis(B.projNote, { x: 40, y: 486, w: 1200, h: 30 }, share, 1, 1500);
+
+  // Step 9: the batching and SIMD results side by side.
+  vis(B.openQ, { x: 40, y: 400, w: 1200, h: 30 }, end, 1, 900);
+}
+
+// Step 3: the five rounds, each running every build in turn (white paper §4.4).
+function runBenchRounds() {
+  B.builds.forEach((el, k) => { el.classList.remove('done'); benchDots(k).forEach((d) => d.classList.remove('on')); });
+  const tick = 170;
+  for (let r = 0; r < BM_ROUNDS; r++) {
+    BUILDS.forEach((_, k) => timers.push(setTimeout(() => {
+      B.builds.forEach((el, j) => el.classList.toggle('active', j === k));
+      benchDots(k).slice(r * BM_REPEATS, (r + 1) * BM_REPEATS).forEach((d) => d.classList.add('on'));
+    }, 700 + (r * BUILDS.length + k) * tick)));
+  }
+  timers.push(setTimeout(() => B.builds.forEach((el) => { el.classList.remove('active'); el.classList.add('done'); }),
+    900 + BM_ROUNDS * BUILDS.length * tick));
+}
+
+function renderBench(n, prev) {
+  if (prev === 0) instant(stage5, () => layoutBench(n - 1));
+  layoutBench(n);
+  if (n === 3 && prev !== 4) runBenchRounds();
+}
+
 /* ---------- Implementation panel: DuckDB source for the current step ---------- */
 // Generated from DuckDB @ 87d96b7 (exact lines; gaps mark omitted lines).
 const IMPL_SRC = {
@@ -1357,6 +1621,62 @@ const IMPL_SRC = {
       [737, "}"],
     ],
   },
+  ci: {
+    title: "CI job: build with vector size 2",
+    file: ".github/workflows/Main.yml",
+    lines: '1240–1241',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/.github/workflows/Main.yml#L1240-L1241',
+    rows: [
+      [1240, "- name: Build"],
+      [1241, "  run: STANDARD_VECTOR_SIZE=2 make reldebug"],
+    ],
+  },
+  arith: {
+    title: "DecimalMultiply: choose the multiply",
+    file: "src/function/scalar/operator/arithmetic.cpp",
+    lines: '1258–1315',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/function/scalar/operator/arithmetic.cpp#L1258-L1315',
+    rows: [
+      [1258, "  result_width += width;"],
+      ["gap", ""],
+      [1270, "if (result_width > Decimal::MAX_WIDTH_INT64 && max_width <= Decimal::MAX_WIDTH_INT64 &&"],
+      [1271, "    result_scale < Decimal::MAX_WIDTH_INT64) {"],
+      [1272, "  check_overflow = true;"],
+      [1273, "  result_width = Decimal::MAX_WIDTH_INT64;"],
+      [1274, "}"],
+      ["gap", ""],
+      [1308, "if (check_overflow) {"],
+      [1309, "  bound_function.SetFunctionCallback("],
+      [1310, "      GetScalarDecimalFunction<DecimalMultiplyOverflowCheck>(result_type.InternalType()));"],
+      [1311, "} else {"],
+      [1312, "  // the result type holds every product of the input types, so the operation cannot overflow"],
+      [1313, "  bound_function.SetFunctionCallback(GetScalarDecimalFunction<MultiplyOperator>(result_type.InternalType()));"],
+      [1314, "  bound_function.SetErrorMode(FunctionErrors::CANNOT_ERROR);"],
+      [1315, "}"],
+    ],
+  },
+  bitpack: {
+    title: "Bitpacking: a size that follows the vector size",
+    file: "src/storage/compression/bitpacking.cpp",
+    lines: '29',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/storage/compression/bitpacking.cpp#L29',
+    rows: [
+      [29, "static constexpr const idx_t BITPACKING_METADATA_GROUP_SIZE = STANDARD_VECTOR_SIZE > 512 ? STANDARD_VECTOR_SIZE : 2048;"],
+    ],
+  },
+  header: {
+    title: "SingleFileBlockManager: vector size check",
+    file: "src/storage/single_file_block_manager.cpp",
+    lines: '369–373',
+    url: 'https://github.com/duckdb/duckdb/blob/87d96b7773a10356b11cc15c352125acdc58a9ce/src/storage/single_file_block_manager.cpp#L369-L373',
+    rows: [
+      [369, "if (header.vector_size != STANDARD_VECTOR_SIZE) {"],
+      [370, "  throw IOException(\"Cannot read database file: DuckDB's compiled vector size is %llu bytes, but the file has a \""],
+      [371, "                    \"vector size of %llu bytes.\","],
+      [372, "                    STANDARD_VECTOR_SIZE, header.vector_size);"],
+      [373, "}"],
+    ],
+  },
 };
 // What each excerpt does and why DuckDB uses it (from the white paper, §1.3 and §2).
 const IMPL_INFO = {
@@ -1403,6 +1723,22 @@ const IMPL_INFO = {
   aggsource: {
     what: 'In the output pipeline the aggregate acts as a source: <code>GetDataInternal</code> calls <code>Finalize</code>, which writes the finished aggregate into a one-row chunk.',
     why: 'Reading the result is separate from accumulating it; the source asserts the global state is already finished (line 729).',
+  },
+  ci: {
+    what: 'A job in DuckDB’s own continuous-integration workflow builds DuckDB with <code>STANDARD_VECTOR_SIZE=2</code>; its next step runs the tests.',
+    why: 'The vector size is a supported compile-time setting, so DuckDB builds and tests a tiny size, not only the default.',
+  },
+  arith: {
+    what: 'Binds decimal multiplication. The result width is the sum of the input widths; only a result wider than 18 digits, the int64 limit, gets the overflow-checking multiply.',
+    why: 'When the types guarantee every product fits, DuckDB binds a plain multiply that cannot overflow and so needs no per-row check.',
+  },
+  bitpack: {
+    what: 'A constant in DuckDB’s bitpacking compression: it equals the vector size when that is above 512, and 2,048 otherwise.',
+    why: 'Some storage code is compiled around the vector size, so changing it changes storage paths as well as execution.',
+  },
+  header: {
+    what: 'When a database file is opened, the vector size recorded in its header must equal the compiled <code>STANDARD_VECTOR_SIZE</code>; otherwise DuckDB refuses to read it.',
+    why: 'It stops a build from reading a file written with a different vector size. The value is a number of rows per vector, although the message says bytes.',
   },
 };
 
@@ -1503,6 +1839,51 @@ const IMPL_STEPS = {
     now: 'In the output pipeline the aggregate is a source. <code>GetDataInternal</code> calls <code>Finalize</code>, which sets the chunk to one row and writes the finished SUM into it.',
     trace: 'The final output chunk had 1 row at line 733; the query printed <code>126989.25</code>.',
   },
+
+  'Benchmarks:1': {
+    src: 'vectorsize', hl: [19, 20], tags: { 19: 'unless the build sets it' },
+    now: '<code>STANDARD_VECTOR_SIZE</code> is a compile-time constant that defaults to 2,048. Our build script passes 2,048 or 2 to CMake, and for the SIMD-off builds adds <code>-fno-vectorize -fno-slp-vectorize</code> to every compiled file (<code>benchmarks/build_variant.sh</code>).',
+  },
+  'Benchmarks:2': {
+    src: 'ci', hl: [1241], tags: { 1241: 'vector size 2' },
+    now: 'We chose 2 because it is the smallest size DuckDB’s own CI builds and tests. All four builds are Release builds of commit 87d96b7 (<code>-O3</code>, Apple clang 15) that link only the <code>core_functions</code> extension, which provides <code>SUM</code>.',
+  },
+  'Benchmarks:3': {
+    src: 'header', hl: [369, 370], tags: { 369: 'sizes must match' },
+    now: 'Because the file header records the vector size, each size has its own database files, written by its SIMD-on build. The generator is deterministic, so the data is the same, and the SIMD-on and SIMD-off builds of one size read the identical file.',
+    traceHead: 'Measured', traceRef: '§4.3',
+    trace: 'All four builds returned 126989.25 on 10,000 rows and 126999999.75 on 10,000,000 rows; all 200 timed queries returned 126999999.75.',
+  },
+  'Benchmarks:4': {
+    src: 'vectorsize', hl: [16], tags: { 16: '2,048 rows' },
+    now: 'At 2,048, each operator call handles up to 2,048 rows; at 2, at most 2. DuckDB’s profiler showed the same plan for every build: 10,000,000 rows scanned, 8,000,000 passing the filter, one row out.',
+    traceHead: 'Measured', traceRef: '§4.6',
+    trace: 'Median 2,904 ms at vector size 2 versus 48.2 ms at 2,048, with auto-vectorization on: 60.2× faster (60.0× with it off).',
+  },
+  'Benchmarks:5': {
+    note: 'No DuckDB source for this step. Instructions retired and cycles come from macOS’s <code>/usr/bin/time -l</code>. Each round also ran a short process with only the 2 warm-up queries, so per-query counts are (long − short) ÷ 10, which removes startup and database-open cost; the median of 5 rounds is shown (white paper §4.5).<br><br><b>Measured</b> (white paper §4.6): 5,361 instructions per row at vector size 2 versus 95.5 at 2,048, 56.1× fewer. Instructions per cycle rose only from 5.73 to 6.15, so almost all of the speedup comes from executing fewer instructions.',
+  },
+  'Benchmarks:6': {
+    src: 'arith', hl: [1258, 1270, 1313], tags: { 1258: '10 + 8 = 18 digits', 1270: 'only above 18', 1313: 'plain multiply' },
+    now: 'Overflow checks often prevent vectorization, but this query runs none. <code>quantity</code> (INTEGER, 10 digits) times <code>unit_price</code> (DECIMAL(8,2)) needs 18 digits, which fits a 64-bit decimal, so DuckDB binds the plain multiply. The SUM also switches to the unchecked <code>sum_no_overflow</code> (<code>sum.cpp:500–501</code>). This is from the source; we did not observe which callback ran.',
+    traceHead: 'Measured', traceRef: '§4.6',
+    trace: 'Auto-vectorization off: +0.44% at vector size 2,048 (slower in all 5 rounds) and +0.09% at 2 (slower in 1 of 5); instructions per query changed by under 0.1%.',
+  },
+  'Benchmarks:7': {
+    src: 'bitpack', hl: [29], tags: { 29: 'depends on vector size' },
+    now: 'Vector size also changes some storage code: this compression constant and a fallback for tiny vector sizes (<code>validity_uncompressed.cpp:267</code>). So part of the scan’s 103× may come from storage paths rather than execution. Operator times were the same with auto-vectorization on and off, within run-to-run variation.',
+    traceHead: 'Measured', traceRef: '§4.7',
+    trace: 'Vector size 2 → 2,048: aggregate 249 ms → 0.84 ms (298×), scan with filter 1,508 ms → 14.6 ms (103×), projection 1,160 ms → 33.3 ms (35×). Profiles are used for each operator’s share, not total time.',
+  },
+  'Benchmarks:8': {
+    src: 'projection', hl: [53], tags: { 53: 'quantity × unit_price' },
+    now: 'The projection evaluates <code>CAST(quantity AS DECIMAL(18,0)) * CAST(unit_price AS DECIMAL(18,2))</code> over each chunk. The measurements do not establish whether the casts or the multiplication account for its cost.',
+    traceHead: 'Measured', traceRef: '§4.7',
+    trace: 'At vector size 2,048 the projection is 68% of the query, about 13.4 cycles for each of the 8,000,000 rows it receives; the aggregate sums the same 8,000,000 values in under 1 ms.',
+  },
+  'Benchmarks:9': {
+    note: '<b>Threats to validity</b> (white paper §4.8): the flags disable only the compiler’s automatic vectorization, not SIMD written by hand or inside system libraries such as <code>memcpy</code>; vector size also changes some storage code; vector size 2 is not SQLite; and this is one query on one machine (Apple M1 Pro), one thread and two vector sizes, so the shape of the batching curve in between is unknown.',
+  },
 };
 
 const implPanel = document.getElementById('impl'), implBody = document.getElementById('implBody'), implBtn = document.getElementById('implBtn');
@@ -1543,7 +1924,7 @@ function renderImpl() {
     <div class="code">${rows}</div>
     <div class="impl-now"><b>In this step</b>${s.now}</div>
     <dl class="impl-explain"><dt>What it does</dt><dd>${info.what}</dd><dt>Why DuckDB uses it</dt><dd>${info.why}</dd></dl>
-    ${s.trace ? `<div class="impl-trace"><b>Recorded in our LLDB trace</b> (white paper §2.2): ${s.trace}</div>` : ''}`;
+    ${s.trace ? `<div class="impl-trace"><b>${s.traceHead || 'Recorded in our LLDB trace'}</b> (white paper ${s.traceRef || '§2.2'}): ${s.trace}</div>` : ''}`;
   const code = implBody.querySelector('.code'), first = code.querySelector('.crow.hl');
   const hls = code.querySelectorAll('.crow.hl'), lastHl = hls[hls.length - 1];
   if (first) code.scrollTop = Math.max(0, (first.offsetTop + lastHl.offsetTop + lastHl.offsetHeight) / 2 - code.clientHeight / 2);
@@ -1564,7 +1945,7 @@ const SECTIONS = [
   { name: 'DataChunks', stage: stage2, steps: CHUNK_STEPS, render: renderChunks,  settle: (n) => CLAYOUTS[n]() },
   { name: 'Pipelines',  stage: stage3, steps: PIPE_STEPS,  render: renderPipes,   settle: (n) => layoutPipes(PIPE_KEYS[n - 1]) },
   { name: 'SIMD' },
-  { name: 'Benchmarks' },
+  { name: 'Benchmarks', stage: stage5, steps: BENCH_STEPS, render: renderBench, settle: (n) => layoutBench(n) },
 ];
 let section = 0, step = 1, timers = [];
 const $ = (id) => document.getElementById(id);
@@ -1707,6 +2088,7 @@ new ResizeObserver(fit).observe(document.getElementById('wrap'));
 document.querySelectorAll('.el').forEach((el) => { el.style.transition = 'none'; });
 CLAYOUTS.pre();
 layoutPipes(0);
+layoutBench(0);
 section = -1;
 showSection(0, 1);
 fit();
